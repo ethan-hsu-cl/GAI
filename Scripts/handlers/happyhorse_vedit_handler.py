@@ -6,6 +6,7 @@ import time
 import json
 from datetime import datetime
 from core.path_utils import name_room, fit_name, SUFFIX_ROOM
+from core.general_api import GeneralAPIError
 from .base_handler import BaseAPIHandler, ValidationError
 
 
@@ -300,6 +301,54 @@ class HappyhorseVeditHandler(BaseAPIHandler):
 
         predict_kwargs['api_name'] = self.api_defs['api_name']
         return self.client.predict(**predict_kwargs)
+
+    def _setting(self, task_config, key, default):
+        """Per-task value -> config default_settings -> default."""
+        if task_config.get(key) is not None:
+            return task_config[key]
+        value = (self.config.get('default_settings') or {}).get(key)
+        return default if value is None else value
+
+    def _build_payload(self, video_url, ref_urls, task_config):
+        """Request body for the v3 ``/video-edit/alibaba-happyhorse`` route.
+
+        A seed of -1 (random) is left out: the route takes seeds >= 0 only.
+        """
+        payload = {
+            'model': self._setting(task_config, 'model', self.DEFAULT_MODEL),
+            'prompt': task_config['prompt'],
+            'video_url': video_url,
+            'resolution': str(self._setting(task_config, 'resolution', '720P')).upper(),
+            'audio_setting': self._setting(task_config, 'audio_setting', 'origin'),
+        }
+        seed = self._setting(task_config, 'seed', -1)
+        if seed is not None and int(seed) >= 0:
+            payload['seed'] = int(seed)
+        if ref_urls:
+            payload['reference_image_urls'] = list(ref_urls)[:self.MAX_REF_IMAGES]
+        return payload
+
+    def _general_api_call(self, file_path, task_config, attempt):
+        """Run one HappyHorse video edit on the general API.
+
+        Returns the same (video, task_id, status, debug_info, elapsed_time)
+        tuple as /vedit - the video as its URL - so _handle_result is
+        unchanged; a failed job comes back as no video with the reason in the
+        status slot.
+        """
+        ref_images = task_config.get('_reference_images', [])
+        payload = self._build_payload(
+            self._media_url(file_path),
+            [self._media_url(r) for r in ref_images],
+            task_config)
+        started = time.time()
+        try:
+            data = self._call_general_api(self.api_defs['general_route'], payload)
+        except GeneralAPIError as e:
+            reason = f"{e.error_code}: {e}" if e.error_code else str(e)
+            return None, e.vendor_task_id, reason, None, None
+        return (data.get('video_url'), data.get('vendor_task_id'), 'success', None,
+                round(time.time() - started, 1))
 
     def _handle_result(self, result, file_path, task_config, output_folder,
                        metadata_folder, base_name, file_name, start_time, attempt):

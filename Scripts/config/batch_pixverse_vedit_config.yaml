@@ -1,0 +1,33 @@
+# PixVerse Video Edit Configuration (general API /video-edit/pixverse)
+project: 其他
+design_link: ''
+source_video_link: 
+generation_count: 1
+output_folder: Media Files/PixVerse Video Edit/1126 Sample
+default_payload:
+  quality: '540p'
+tasks:
+- style_name: Sample
+  prompt: |
+    Turn the scene into a snowy winter day.
+# Comments and documentation
+comments:
+  about: |
+    PixVerse Video Edit: **PixVerse Video Modify.**
+    Runs /video-edit/pixverse on the testbed's general API ({testbed}/home/ /call_api),
+    billed to `project`. Each task × generation_count is one job named
+    <style_name>-<n>; outputs go to output_folder/Generated_Video.
+  payload: |
+    Request body = default_payload, overridden by each task's payload.
+    A task's prompt fills payload.prompt. Media fields take an http(s) URL,
+    or a local path once the testbed supports uploads.
+    Fields:
+      video_url (string; media: http(s) URL or a local file path)
+      source_video_id (integer; range 1..)
+      video_media_id (integer; range 1..)
+      image_urls (array; media: http(s) URL or a local file path)
+      mask_ids (array)
+      mask_urls (array; media: http(s) URL or a local file path)
+      keyframe_id (integer; range 1..)
+      prompt (string, required)
+      quality (string, required)

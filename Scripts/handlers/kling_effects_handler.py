@@ -4,6 +4,7 @@ from gradio_client import handle_file
 import time
 import shutil
 from datetime import datetime
+from core.general_api import GeneralAPIError
 from .base_handler import BaseAPIHandler
 from core.path_utils import safe_path_name, name_room
 
@@ -60,6 +61,30 @@ class KlingEffectsHandler(BaseAPIHandler):
             api_name=self.api_defs['api_name']
         )
     
+    def _build_payload(self, image_url, task_config):
+        """Request body for the v3 ``/video-effect/kling`` route.
+
+        The effect scene is custom_effect when set, else effect. The route has
+        no duration (each scene has its own), so ``duration`` is not sent.
+        """
+        scene = task_config.get('custom_effect') or task_config.get('effect') or '3d_cartoon_1'
+        return {'effect_scene': scene, 'image_urls': [image_url]}
+
+    def _general_api_call(self, file_path, task_config, attempt):
+        """Run one Kling effect job through the general API.
+
+        Returns the same (url, video_dict, video_id, task_id, error) tuple the
+        old /VideoEffect endpoint did, so _handle_result is unchanged.
+        """
+        payload = self._build_payload(self._media_url(file_path), task_config)
+        self.logger.info(f"   Using effect scene: {payload['effect_scene']}")
+        try:
+            data = self._call_general_api(self.api_defs['general_route'], payload)
+        except GeneralAPIError as e:
+            reason = f"{e.error_code}: {e}" if e.error_code else str(e)
+            return None, None, None, e.vendor_task_id, reason
+        return data.get('video_url'), None, data.get('video_id'), data.get('vendor_task_id'), None
+
     def _handle_result(self, result, file_path, task_config, output_folder, 
                       metadata_folder, base_name, file_name, start_time, attempt):
         """Handle Kling Video Effects API result.

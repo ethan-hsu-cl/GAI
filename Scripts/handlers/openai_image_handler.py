@@ -14,7 +14,46 @@ retry are handled by the shared base.
 """
 from gradio_client import handle_file
 
-from .image_generation_base import BaseImageGenerationHandler
+from .image_generation_base import BaseImageGenerationHandler, keep_if_valid
+
+# v3 /image-generation/openai enums (see the route's schema).
+OPENAI_V3_MODELS = (
+    'gpt-image-2.6-sunburst', 'gpt-image-2.6-flare', 'gpt-image-2.5-sunburst',
+    'gpt-image-2.5-flare', 'gpt-image-2', 'gpt-image-1', 'gpt-image-1.5', 'gpt-image-1-mini',
+)
+OPENAI_V3_QUALITIES = ('auto', 'low', 'medium', 'high')
+OPENAI_V3_ASPECT_RATIOS = ('auto', '1:1', '4:3', '3:4', '16:9', '9:16', '3:2', '2:3', '21:9')
+# gpt-image-1 and gpt-image-1.5 take 1K only; the others also take 2K.
+OPENAI_1K_ONLY_MODELS = ('gpt-image-1', 'gpt-image-1.5')
+
+
+def build_openai_payload(*, model, prompt, quality, resolution, aspect_ratio,
+                         image_urls, logger):
+    """Request body for v3 ``/image-generation/openai``.
+
+    No ``input_images`` → text-to-image; with them → edit. Values the route
+    doesn't accept for the model (2K on gpt-image-1/1.5, 4:5 / 5:4 ratios)
+    are left out with a warning rather than sent and rejected.
+    """
+    model = str(model)
+    if model not in OPENAI_V3_MODELS:
+        logger.warning(f" ⚠️ model={model!r} is not a v3 OpenAI image model "
+                       f"({list(OPENAI_V3_MODELS)}); sending it anyway")
+    payload = {
+        'model': model,
+        'img_prompt': prompt,
+        'quality': quality if quality in OPENAI_V3_QUALITIES else 'auto',
+    }
+    if quality not in OPENAI_V3_QUALITIES:
+        logger.warning(f" ⚠️ quality={quality!r} not accepted; using 'auto'")
+    resolutions = ('1K',) if model in OPENAI_1K_ONLY_MODELS else ('1K', '2K')
+    keep_if_valid(payload, 'resolution', str(resolution), resolutions, logger)
+    keep_if_valid(payload, 'aspect_ratio', str(aspect_ratio), OPENAI_V3_ASPECT_RATIOS, logger)
+    if image_urls:
+        payload['input_images'] = list(image_urls)[:16]
+        if len(image_urls) > 16:
+            logger.warning(f" ⚠️ {len(image_urls)} input images; the route takes 16, sending the first 16")
+    return payload
 
 
 class OpenaiImageHandler(BaseImageGenerationHandler):
@@ -57,4 +96,16 @@ class OpenaiImageHandler(BaseImageGenerationHandler):
             aspect_ratio=aspect_ratio,
             images=images_list,
             api_name=self.api_defs['api_name'],
+        )
+
+    def _build_general_payload(self, task_config, image_urls, aspect_ratio):
+        """Request body for v3 ``/image-generation/openai``."""
+        return build_openai_payload(
+            model=self._param(task_config, 'model', self.DEFAULT_MODEL),
+            prompt=task_config['prompt'],
+            quality=str(self._param(task_config, 'quality', self.DEFAULT_QUALITY)),
+            resolution=str(self._param(task_config, 'resolution', self.DEFAULT_RESOLUTION)),
+            aspect_ratio=aspect_ratio,
+            image_urls=image_urls,
+            logger=self.logger,
         )

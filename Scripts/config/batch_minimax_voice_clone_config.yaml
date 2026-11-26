@@ -1,0 +1,35 @@
+# MiniMax Voices Clone Configuration (general API /voices/clone/minimax)
+project: 其他
+design_link: ''
+source_video_link: 
+generation_count: 1
+output_folder: Media Files/MiniMax Voices Clone/1126 Sample
+default_payload:
+  voice_id: VoiceClone_User001
+  text: Hello, this is my cloned voice.
+  model: speech-2.8-hd
+  need_noise_reduction: true
+  need_volume_normalization: true
+tasks:
+- style_name: Sample
+  payload:
+    audio_url: ''
+# Comments and documentation
+comments:
+  about: |
+    MiniMax Voices Clone: **Hailuo (MiniMax) voice clone.** Clones the sample into voice_id and returns a demo of text. A duplicate voice_id fails with invalid_request. MiniMax deletes a clone not used for speech within 7 days.
+    Runs /voices/clone/minimax on the testbed's general API ({testbed}/home/ /call_api),
+    billed to `project`. Each task × generation_count is one job named
+    <style_name>-<n>; outputs go to output_folder/Generated_Output.
+  payload: |
+    Request body = default_payload, overridden by each task's payload.
+    A task's prompt fills payload.prompt. Media fields take an http(s) URL,
+    or a local path once the testbed supports uploads.
+    Fields:
+      audio_url (string, required; media: http(s) URL or a local file path): mp3, m4a or wav, under 20 MB.
+      voice_id (string, required): Caller-chosen id of the new voice.
+      text (string, required): Text of the demo audio.
+      model (string, required)
+      language_boost (string)
+      need_noise_reduction (boolean; default False)
+      need_volume_normalization (boolean; default False)

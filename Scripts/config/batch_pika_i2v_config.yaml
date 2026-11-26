@@ -1,0 +1,30 @@
+# Pika Image to Video Configuration (general API /image-to-video/pika)
+project: 其他
+design_link: ''
+source_video_link: 
+generation_count: 1
+output_folder: Media Files/Pika Image to Video/1126 Sample
+default_payload:
+  model: '2.2'
+tasks:
+- style_name: Sample
+  payload:
+    image_url: ''
+# Comments and documentation
+comments:
+  about: |
+    Pika Image to Video: Animates image_url (at most 30 MB). Models: 2.2 (highest quality), 2.1, turbo (fastest). resolution and duration apply to 2.2 only.
+    Runs /image-to-video/pika on the testbed's general API ({testbed}/home/ /call_api),
+    billed to `project`. Each task × generation_count is one job named
+    <style_name>-<n>; outputs go to output_folder/Generated_Video.
+  payload: |
+    Request body = default_payload, overridden by each task's payload.
+    A task's prompt fills payload.prompt. Media fields take an http(s) URL,
+    or a local path once the testbed supports uploads.
+    Fields:
+      model (string, required; one of 2.2 | 2.1 | turbo)
+      image_url (string, required; media: http(s) URL or a local file path)
+      prompt (string)
+      negative_prompt (string)
+      resolution (string; one of 1080p | 720p)
+      duration (integer; one of 5 | 10)

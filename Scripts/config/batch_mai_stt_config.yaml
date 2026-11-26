@@ -1,0 +1,36 @@
+# Microsoft MAI Speech to Text Configuration (general API /speech-to-text/microsoft-mai)
+project: 其他
+design_link: ''
+source_video_link: 
+generation_count: 1
+output_folder: Media Files/Microsoft MAI Speech to Text/1126 Sample
+default_payload:
+  locale: en
+  diarization: true
+  timestamps: word
+  transcribe_style: verbatim
+  phrases:
+  - CyberLink
+tasks:
+- style_name: Sample
+  payload:
+    audio_url: ''
+# Comments and documentation
+comments:
+  about: |
+    Microsoft MAI Speech to Text: **Azure MAI-Transcribe-2.** Transcribes audio (up to 100 MB) with MAI-Transcribe-2 through Azure fast transcription's enhanced mode.
+    Runs /speech-to-text/microsoft-mai on the testbed's general API ({testbed}/home/ /call_api),
+    billed to `project`. Each task × generation_count is one job named
+    <style_name>-<n>; outputs go to output_folder/Generated_Output.
+  payload: |
+    Request body = default_payload, overridden by each task's payload.
+    A task's prompt fills payload.prompt. Media fields take an http(s) URL,
+    or a local path once the testbed supports uploads.
+    Fields:
+      audio_url (string, required; media: http(s) URL or a local file path): get_url of the uploaded audio.
+      filename (string): Original file name.
+      locale (string): Language such as en; empty string auto-detects.
+      diarization (boolean; default False)
+      timestamps (string; one of word | segment | none)
+      transcribe_style (string; one of verbatim | clean)
+      phrases (array): Words or names to bias recognition toward.

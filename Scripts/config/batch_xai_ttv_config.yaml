@@ -1,0 +1,28 @@
+# xAI Text to Video Configuration (general API /text-to-video/xai)
+project: 其他
+design_link: ''
+source_video_link: 
+generation_count: 1
+output_folder: Media Files/xAI Text to Video/1126 Sample
+default_payload: {}
+tasks:
+- style_name: Sample
+  prompt: |
+    A golden retriever runs across a sunny park toward the camera, tail wagging.
+# Comments and documentation
+comments:
+  about: |
+    xAI Text to Video: **xAI Grok Imagine Text to Video.** grok-imagine-video at 480p or 720p. Result as for image-to-video/xai.
+    Runs /text-to-video/xai on the testbed's general API ({testbed}/home/ /call_api),
+    billed to `project`. Each task × generation_count is one job named
+    <style_name>-<n>; outputs go to output_folder/Generated_Video.
+  payload: |
+    Request body = default_payload, overridden by each task's payload.
+    A task's prompt fills payload.prompt. Media fields take an http(s) URL,
+    or a local path once the testbed supports uploads.
+    Fields:
+      prompt (string, required)
+      duration (integer; range 1..15): Seconds (reference_to_video: at most 10); omitted means 8.
+      aspect_ratio (string; one of 1:1 | 16:9 | 9:16 | 4:3 | 3:4 | 3:2 | 2:3)
+      resolution (string; one of 480p | 720p | 1080p): Omitted means 480p. 1080p only for image_to_video with grok-imagine-video-1.5.
+      model (string; one of grok-imagine-video)

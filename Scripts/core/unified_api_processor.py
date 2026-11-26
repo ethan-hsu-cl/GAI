@@ -38,7 +38,8 @@ IS_MACOS = platform.system() == 'Darwin'
 # Add parent directory to path for handler imports
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 from handlers import HandlerRegistry
-from handlers.base_handler import ValidationError
+from handlers.base_handler import ValidationError, BaseAPIHandler
+from core import general_api
 
 """
 file download command example:
@@ -555,6 +556,11 @@ class UnifiedAPIProcessor:
             # Handle testbed URL override for the image-generation endpoints
             if api_has_trait(self.api_name, 'image_output') and self.config.get('testbed'):
                 endpoint = self.config['testbed']
+
+            # Switched to the testbed's general API: every v3 route goes
+            # through the home page, whatever the old per-feature endpoint was.
+            if BaseAPIHandler.uses_general_api(self.api_definitions):
+                endpoint = general_api.general_api_url()
 
             # Build optional headers (cookie for authenticated testbed access)
             headers = {}

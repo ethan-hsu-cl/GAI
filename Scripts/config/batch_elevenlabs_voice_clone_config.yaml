@@ -1,0 +1,28 @@
+# ElevenLabs Voices Clone Configuration (general API /voices/clone/elevenlabs)
+project: 其他
+design_link: ''
+source_video_link: 
+generation_count: 1
+output_folder: Media Files/ElevenLabs Voices Clone/1126 Sample
+default_payload:
+  name: custom_voice_1a2b3c4d
+  remove_background_noise: false
+tasks:
+- style_name: Sample
+  payload:
+    audio_urls: []
+# Comments and documentation
+comments:
+  about: |
+    ElevenLabs Voices Clone: **ElevenLabs instant voice clone.** Clones a voice from 1–10 samples and returns its voice_id.
+    Runs /voices/clone/elevenlabs on the testbed's general API ({testbed}/home/ /call_api),
+    billed to `project`. Each task × generation_count is one job named
+    <style_name>-<n>; outputs go to output_folder/Generated_Output.
+  payload: |
+    Request body = default_payload, overridden by each task's payload.
+    A task's prompt fills payload.prompt. Media fields take an http(s) URL,
+    or a local path once the testbed supports uploads.
+    Fields:
+      name (string, required)
+      audio_urls (array, required; media: http(s) URL or a local file path): Voice samples, at most 20 MB each.
+      remove_background_noise (boolean; default False)

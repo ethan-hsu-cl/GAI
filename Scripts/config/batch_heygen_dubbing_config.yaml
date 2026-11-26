@@ -1,0 +1,40 @@
+# HeyGen Dubbing Configuration (general API /dubbing/heygen)
+project: 其他
+design_link: ''
+source_video_link: 
+generation_count: 1
+output_folder: Media Files/HeyGen Dubbing/1126 Sample
+default_payload:
+  target_lang: Spanish
+  input_language: English
+  num_speakers: 2
+  mode: precision
+  translate_audio_only: false
+  disable_music_track: false
+  enable_speech_enhancement: true
+  enable_dynamic_duration: false
+tasks:
+- style_name: Sample
+  payload:
+    video_url: ''
+# Comments and documentation
+comments:
+  about: |
+    HeyGen Dubbing: **HeyGen video translation.** Returns the translated video or audio. dubbing-languages/heygen lists the target languages.
+    Runs /dubbing/heygen on the testbed's general API ({testbed}/home/ /call_api),
+    billed to `project`. Each task × generation_count is one job named
+    <style_name>-<n>; outputs go to output_folder/Generated_Output.
+  payload: |
+    Request body = default_payload, overridden by each task's payload.
+    A task's prompt fills payload.prompt. Media fields take an http(s) URL,
+    or a local path once the testbed supports uploads.
+    Fields:
+      video_url (string, required; media: http(s) URL or a local file path): HTTP(S) URL, normally the get_url of an uploaded asset.
+      target_lang (string, required)
+      input_language (string)
+      num_speakers (integer; range 0..)
+      mode (string; one of speed | precision)
+      translate_audio_only (boolean)
+      disable_music_track (boolean)
+      enable_speech_enhancement (boolean)
+      enable_dynamic_duration (boolean): Omit to use the vendor default; explicit false is preserved.

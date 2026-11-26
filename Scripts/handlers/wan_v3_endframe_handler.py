@@ -276,6 +276,16 @@ class WanV3EndframeHandler(WanV3BaseHandler):
             last_frame=handle_file(str(end_image_path))
         )
 
+    def _general_api_call(self, file_path, task_config, attempt):
+        """Run one Wan V3 Endframe job on the general API (A first, B last frame)."""
+        end_image_path = task_config.get('end_image')
+        if not end_image_path:
+            raise ValueError("End image path not provided in task configuration")
+        return self._run_general(task_config, [
+            ('first_frame', self._media_url(file_path)),
+            ('last_frame', self._media_url(end_image_path)),
+        ])
+
     def failure_base_name(self, file_path, task_config):
         """Name failure records per generation, as _handle_result does.
 

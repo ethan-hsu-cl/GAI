@@ -1,0 +1,24 @@
+# PixVerse Video Effect Templates Configuration (general API /video-effect-templates/pixverse)
+project: 其他
+design_link: ''
+source_video_link: 
+generation_count: 1
+output_folder: Media Files/PixVerse Video Effect Templates/1126 Sample
+default_payload: {}
+tasks:
+- style_name: Sample
+# Comments and documentation
+comments:
+  about: |
+    PixVerse Video Effect Templates: **List PixVerse Templates.** Each template's id and inputs, for video-effect/pixverse.
+    Runs /video-effect-templates/pixverse on the testbed's general API ({testbed}/home/ /call_api),
+    billed to `project`. Each task × generation_count is one job named
+    <style_name>-<n>; outputs go to output_folder/Generated_Output.
+  payload: |
+    Request body = default_payload, overridden by each task's payload.
+    A task's prompt fills payload.prompt. Media fields take an http(s) URL,
+    or a local path once the testbed supports uploads.
+    Fields:
+      template_mode (string)
+      template_ids (string)
+      page_size (integer; range 1..100)

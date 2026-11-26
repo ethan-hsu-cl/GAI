@@ -16,7 +16,10 @@ class HandlerRegistry:
         if not cls._loaded:
             cls._auto_discover()
         
-        handler_class = cls._handlers.get(api_name)
+        # An API definition may name a shared handler ("handler": "general")
+        # instead of having a <api_name>_handler.py of its own.
+        shared = getattr(processor, 'api_definitions', {}).get('handler')
+        handler_class = cls._handlers.get(shared or api_name)
         if handler_class:
             return handler_class(processor)
         

@@ -1,0 +1,28 @@
+# MiniMax Image to Video Configuration (general API /image-to-video/minimax)
+project: 其他
+design_link: ''
+source_video_link: 
+generation_count: 1
+output_folder: Media Files/MiniMax Image to Video/1126 Sample
+default_payload:
+  model: 'I2V-01'
+tasks:
+- style_name: Sample
+  payload:
+    image_url: ''
+# Comments and documentation
+comments:
+  about: |
+    MiniMax Image to Video: **Hailuo Image to Video.** Animates image_url as the first frame with MiniMax's v1 (Hailuo) models, e.g. I2V-01-Director, I2V-01, I2V-01-live. The image must be jpg or png, under 20 MB, with its shorter side over 300 px. prompt_optimizer defaults to true at MiniMax when omitted.
+    Runs /image-to-video/minimax on the testbed's general API ({testbed}/home/ /call_api),
+    billed to `project`. Each task × generation_count is one job named
+    <style_name>-<n>; outputs go to output_folder/Generated_Video.
+  payload: |
+    Request body = default_payload, overridden by each task's payload.
+    A task's prompt fills payload.prompt. Media fields take an http(s) URL,
+    or a local path once the testbed supports uploads.
+    Fields:
+      model (string, required)
+      image_url (string, required; media: http(s) URL or a local file path)
+      prompt (string): May contain camera instructions such as [Pan left, Zoom in].
+      prompt_optimizer (boolean)

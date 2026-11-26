@@ -8,6 +8,7 @@ from pathlib import Path
 from datetime import datetime
 from concurrent.futures import ThreadPoolExecutor, as_completed
 from PIL import Image
+from core import general_api
 from core.path_utils import (safe_path_name, name_room, fit_name, MAX_PATH,
                               SUFFIX_ROOM, LONGEST_OUTPUT_DIR)
 
@@ -93,6 +94,20 @@ class BaseAPIHandler:
         self.client = processor.client
         self.logger = processor.logger
         self.api_name = processor.api_name
+
+        # Testbed general API (v3 routes on {testbed}/home/). A handler that
+        # supports it defines _general_api_call() returning the same result
+        # shape its _handle_result() expects from the old route; when the API's
+        # definition sets "use_general_api": true it replaces _make_api_call,
+        # so every caller (process(), retries, custom process overrides) goes
+        # through the new route without further changes.
+        if self.uses_general_api(self.api_defs) and hasattr(self, '_general_api_call'):
+            self._make_api_call = self._general_api_call
+
+    @staticmethod
+    def uses_general_api(api_defs):
+        """True when this API is switched to the testbed's general API."""
+        return bool(api_defs.get('use_general_api') and api_defs.get('general_route'))
 
     def _get_concurrent_requests(self, task_config):
         """Resolve concurrent_requests setting (per-task → root config → 1), capped at MAX.
@@ -439,6 +454,25 @@ class BaseAPIHandler:
                                    attempt, start_time)
             raise e
     
+    def _call_general_api(self, route, payload):
+        """Run one v3 job through the testbed's general API, billed to the
+        config's ``project`` (default "其他"). Returns the job output's ``data``;
+        raises general_api.GeneralAPIError if the job failed."""
+        project_id = general_api.get_project_id(
+            self.client, self.config.get('project') or general_api.DEFAULT_PROJECT)
+        return general_api.call_api(self.client, route, payload, project_id)
+
+    def _media_url(self, file_path):
+        """http(s) URL the testbed can hand to the vendor for a local file.
+
+        The general API only takes URLs (a data: URI or raw base64 is rejected
+        with "failed on the 'http_url' tag"), and the home page exposes no
+        upload route yet.
+        """
+        raise NotImplementedError(
+            "The testbed's general API has no file upload yet, so local "
+            f"source files can't be sent: {Path(file_path).name}")
+
     def _make_api_call(self, file_path, task_config, attempt):
         """Override this in subclass to make API-specific call."""
         raise NotImplementedError(f"{self.__class__.__name__} must implement _make_api_call()")

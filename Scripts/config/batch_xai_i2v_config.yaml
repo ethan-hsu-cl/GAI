@@ -1,0 +1,29 @@
+# xAI Image to Video Configuration (general API /image-to-video/xai)
+project: 其他
+design_link: ''
+source_video_link: 
+generation_count: 1
+output_folder: Media Files/xAI Image to Video/1126 Sample
+default_payload: {}
+tasks:
+- style_name: Sample
+  payload:
+    image_url: ''
+# Comments and documentation
+comments:
+  about: |
+    xAI Image to Video: **xAI Grok Imagine Image to Video.** Animates image_url (JPEG, PNG or WEBP). On success data adds the video's duration and xAI's cost_in_usd_ticks.
+    Runs /image-to-video/xai on the testbed's general API ({testbed}/home/ /call_api),
+    billed to `project`. Each task × generation_count is one job named
+    <style_name>-<n>; outputs go to output_folder/Generated_Video.
+  payload: |
+    Request body = default_payload, overridden by each task's payload.
+    A task's prompt fills payload.prompt. Media fields take an http(s) URL,
+    or a local path once the testbed supports uploads.
+    Fields:
+      prompt (string)
+      duration (integer; range 1..15): Seconds (reference_to_video: at most 10); omitted means 8.
+      aspect_ratio (string; one of 1:1 | 16:9 | 9:16 | 4:3 | 3:4 | 3:2 | 2:3)
+      resolution (string; one of 480p | 720p | 1080p): Omitted means 480p. 1080p only for image_to_video with grok-imagine-video-1.5.
+      model (string; one of grok-imagine-video-1.5 | grok-imagine-video)
+      image_url (string, required; media: http(s) URL or a local file path)

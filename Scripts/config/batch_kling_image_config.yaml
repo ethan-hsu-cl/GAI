@@ -1,0 +1,38 @@
+# Kling Image Generation Configuration (general API /image-generation/kling)
+project: 其他
+design_link: ''
+source_video_link: 
+generation_count: 1
+output_folder: Media Files/Kling Image Generation/1126 Sample
+default_payload:
+  model_name: kling-image-o1
+  image_list: []
+  resolution: 1k
+  n: 1
+  aspect_ratio: "1:1"
+  result_type: single
+tasks:
+- style_name: Sample
+  prompt: |
+    a misty forest path with sunlight filtering through pine trees
+# Comments and documentation
+comments:
+  about: |
+    Kling Image Generation: **Kling Omni / Kling Image 4.0.** With kling-image-4.0 the prompt refers to reference images and elements, in order, as @image_1, @element_1, ...; the omni models as <<<image_1>>>.
+    Runs /image-generation/kling on the testbed's general API ({testbed}/home/ /call_api),
+    billed to `project`. Each task × generation_count is one job named
+    <style_name>-<n>; outputs go to output_folder/Generated_Output.
+  payload: |
+    Request body = default_payload, overridden by each task's payload.
+    A task's prompt fills payload.prompt. Media fields take an http(s) URL,
+    or a local path once the testbed supports uploads.
+    Fields:
+      model_name (string; one of kling-image-o1 | kling-v3-omni | kling-image-4.0; default kling-image-o1)
+      prompt (string, required): Omni models: at most 2,500 characters. kling-image-4.0: not checked here; Kling documents 50,000 English or 21,000 other characters.
+      image_list (array): Reference images; with element_ids, at most 10 in total. Each item carries either a public image_url or an image (URL or base64); kling-image-4.0 uses image_ur…
+      element_ids (array): kling-image-4.0 only: Kling multi-image element ids, counted with image_list toward the limit of 10.
+      resolution (string; one of 1k | 2k | 4k | 8k): Omni models: 1k (default), 2k, 4k (kling-v3-omni only). kling-image-4.0: 2k (default), 4k, 8k.
+      n (integer; default 1; range 1..9)
+      aspect_ratio (string; one of 16:9 | 9:16 | 1:1 | 4:3 | 3:4 | 3:2 | 2:3 | 21:9 | auto; default auto)
+      result_type (string; one of single | series; default single): series is supported by kling-v3-omni and kling-image-4.0.
+      series_amount (integer/string): Used when result_type=series; ignored otherwise. Kling's default is 4. Omni models: 2-9. kling-image-4.0: 2-10, or auto to let Kling pick.

@@ -1,0 +1,36 @@
+# ElevenLabs Text to Speech Configuration (general API /text-to-speech/elevenlabs)
+project: 其他
+design_link: ''
+source_video_link: 
+generation_count: 1
+output_folder: Media Files/ElevenLabs Text to Speech/1126 Sample
+default_payload:
+  voice_id: 21m00Tcm4TlvDq8ikWAM
+  text: Hello from the testbed.
+  model_id: eleven_multilingual_v2
+  stability: 0.5
+  similarity_boost: 0.75
+tasks:
+- style_name: Sample
+# Comments and documentation
+comments:
+  about: |
+    ElevenLabs Text to Speech: 
+    Runs /text-to-speech/elevenlabs on the testbed's general API ({testbed}/home/ /call_api),
+    billed to `project`. Each task × generation_count is one job named
+    <style_name>-<n>; outputs go to output_folder/Generated_Output.
+  payload: |
+    Request body = default_payload, overridden by each task's payload.
+    A task's prompt fills payload.prompt. Media fields take an http(s) URL,
+    or a local path once the testbed supports uploads.
+    Fields:
+      voice_id (string, required)
+      text (string, required)
+      model_id (string; default eleven_multilingual_v2)
+      language_code (string)
+      output_format (string): An mp3_* format, e.g. mp3_44100_128; default is the API's.
+      stability (number; range 0..1)
+      similarity_boost (number; range 0..1)
+      style (number; range 0..1)
+      use_speaker_boost (boolean)
+      speed (number; range 0.7..1.2)

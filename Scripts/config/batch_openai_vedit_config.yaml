@@ -1,0 +1,26 @@
+# OpenAI Video Edit Configuration (general API /video-edit/openai)
+project: 其他
+design_link: ''
+source_video_link: 
+generation_count: 1
+output_folder: Media Files/OpenAI Video Edit/1126 Sample
+default_payload:
+  video_id: ''
+tasks:
+- style_name: Sample
+  prompt: |
+    Make it a rainy night with neon reflections.
+# Comments and documentation
+comments:
+  about: |
+    OpenAI Video Edit: **OpenAI Sora Remix.** Remakes an earlier Sora video (video_id, from data.video_id of an earlier OpenAI job) by prompt. Result as for text-to-video/openai.
+    Runs /video-edit/openai on the testbed's general API ({testbed}/home/ /call_api),
+    billed to `project`. Each task × generation_count is one job named
+    <style_name>-<n>; outputs go to output_folder/Generated_Video.
+  payload: |
+    Request body = default_payload, overridden by each task's payload.
+    A task's prompt fills payload.prompt. Media fields take an http(s) URL,
+    or a local path once the testbed supports uploads.
+    Fields:
+      video_id (string, required)
+      prompt (string, required)

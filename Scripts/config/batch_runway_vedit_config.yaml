@@ -1,0 +1,33 @@
+# Runway Video Edit Configuration (general API /video-edit/runway)
+project: 其他
+design_link: ''
+source_video_link: 
+generation_count: 1
+output_folder: Media Files/Runway Video Edit/1126 Sample
+default_payload:
+  model: 'gen4_aleph'
+  ratio: '1280:720'
+tasks:
+- style_name: Sample
+  prompt: |
+    Turn the scene into a snowy winter day.
+  payload:
+    video_url: ''
+# Comments and documentation
+comments:
+  about: |
+    Runway Video Edit: **Runway Video to Video.** Restyles video_url (mp4, mov, ogg or webm under 16 MB; output is at most 5 s) by prompt, optionally after a reference image. Model gen4_aleph; ratios 1280:720, 720:1280, 1104:832, 960:960, 832:1104, 1584:672, 848:480, 640:480.
+    Runs /video-edit/runway on the testbed's general API ({testbed}/home/ /call_api),
+    billed to `project`. Each task × generation_count is one job named
+    <style_name>-<n>; outputs go to output_folder/Generated_Video.
+  payload: |
+    Request body = default_payload, overridden by each task's payload.
+    A task's prompt fills payload.prompt. Media fields take an http(s) URL,
+    or a local path once the testbed supports uploads.
+    Fields:
+      model (string, required)
+      video_url (string, required; media: http(s) URL or a local file path)
+      prompt (string, required)
+      ratio (string, required)
+      reference_image_url (string; media: http(s) URL or a local file path)
+      public_figure_moderation (string; one of auto | low)

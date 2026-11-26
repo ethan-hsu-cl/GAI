@@ -1,0 +1,30 @@
+# Pika Text to Video Configuration (general API /text-to-video/pika)
+project: 其他
+design_link: ''
+source_video_link: 
+generation_count: 1
+output_folder: Media Files/Pika Text to Video/1126 Sample
+default_payload:
+  model: '2.2'
+tasks:
+- style_name: Sample
+  prompt: |
+    A golden retriever runs across a sunny park toward the camera, tail wagging.
+# Comments and documentation
+comments:
+  about: |
+    Pika Text to Video: Generates a video from prompt. aspect_ratio is width / height (0.4–2.5). resolution and duration are only sent for model 2.2.
+    Runs /text-to-video/pika on the testbed's general API ({testbed}/home/ /call_api),
+    billed to `project`. Each task × generation_count is one job named
+    <style_name>-<n>; outputs go to output_folder/Generated_Video.
+  payload: |
+    Request body = default_payload, overridden by each task's payload.
+    A task's prompt fills payload.prompt. Media fields take an http(s) URL,
+    or a local path once the testbed supports uploads.
+    Fields:
+      model (string, required; one of 2.2 | 2.1 | turbo)
+      prompt (string, required)
+      negative_prompt (string)
+      aspect_ratio (number; range 0.4..2.5)
+      resolution (string; one of 1080p | 720p)
+      duration (integer; one of 5 | 10)

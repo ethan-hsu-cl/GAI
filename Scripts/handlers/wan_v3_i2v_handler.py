@@ -120,6 +120,10 @@ class WanV3I2vHandler(WanV3BaseHandler):
             first_frame=handle_file(str(file_path))
         )
 
+    def _general_api_call(self, file_path, task_config, attempt):
+        """Run one Wan V3 I2V job on the general API (source image as first frame)."""
+        return self._run_general(task_config, [('first_frame', self._media_url(file_path))])
+
     def _handle_result(self, result, file_path, task_config, output_folder,
                        metadata_folder, base_name, file_name, start_time, attempt):
         """Handle Wan V3 I2V API result.

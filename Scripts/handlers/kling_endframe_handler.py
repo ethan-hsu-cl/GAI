@@ -3,7 +3,13 @@ from pathlib import Path
 from gradio_client import handle_file
 import time
 import shutil
+from core.general_api import GeneralAPIError
 from .base_handler import BaseAPIHandler
+from .kling_handler import (kling_model_name, KLING_V2_MODELS, KLING_OMNI_MODELS,
+                            KLING_SOUND_MODELS)
+
+# Models the v3 route takes no image_tail_url for (see /image-to-video/kling).
+KLING_NO_TAIL_MODELS = {'kling-3.0-turbo', 'kling-4.0-flash'}
 
 
 class KlingEndframeHandler(BaseAPIHandler):
@@ -342,6 +348,65 @@ class KlingEndframeHandler(BaseAPIHandler):
             api_name=self.api_defs['api_name']
         )
     
+    def _build_payload(self, start_url, end_url, task_config):
+        """Request body for the v3 ``/image-to-video/kling`` route with the
+        start image as ``image_url`` and the end image as ``image_tail_url``.
+
+        Fields a model doesn't take are left out (see the route's per-model
+        rules): ``mode`` not on -master / v2 models, ``negative_prompt`` only
+        on standard models, ``cfg_scale`` only on v1.x, ``sound`` only on
+        v2.6 / v3 / omni, ``resolution`` only on the v2 models.
+        """
+        model = kling_model_name(task_config.get('model_version')
+                                 or self.config.get('model_version', 'v2.1'))
+        if '-master' in model or model in KLING_NO_TAIL_MODELS:
+            raise ValueError(f"{model} takes no end frame (image_tail_url) on "
+                             "/image-to-video/kling; pick another model_version")
+        is_v2 = model in KLING_V2_MODELS
+        is_omni = model in KLING_OMNI_MODELS
+        payload = {
+            'model_name': model,
+            'image_url': start_url,
+            'image_tail_url': end_url,
+            'prompt': task_config['prompt'],
+            'duration': int(task_config.get('duration', 5)),
+        }
+        if not is_v2:
+            payload['mode'] = task_config.get('mode', 'pro')
+        if task_config.get('negative_prompt') and not is_v2 and not is_omni:
+            payload['negative_prompt'] = task_config['negative_prompt']
+        if model.startswith('kling-v1'):
+            payload['cfg_scale'] = float(task_config.get('cfg', 0.5))
+        if model in KLING_SOUND_MODELS:
+            payload['sound'] = 'on' if task_config.get('sound_enabled') else 'off'
+        if is_v2:
+            payload['resolution'] = task_config.get('resolution', '720p')
+        if is_omni and task_config.get('aspect_ratio'):
+            payload['aspect_ratio'] = task_config['aspect_ratio']
+        return payload
+
+    def _general_api_call(self, file_path, task_config, attempt):
+        """Run one Kling start/end-frame job through the general API.
+
+        Returns the same (url, video_dict, video_id, task_id, error) tuple the
+        old /EndFrame endpoint did, so _handle_result is unchanged.
+        """
+        end_image_path = task_config.get('end_image')
+        if not end_image_path:
+            raise ValueError("End image path not provided in task configuration")
+        end_image_path = Path(end_image_path)
+        if not end_image_path.exists():
+            raise FileNotFoundError(f"End image not found: {end_image_path}")
+
+        payload = self._build_payload(self._media_url(file_path),
+                                      self._media_url(end_image_path), task_config)
+        try:
+            data = self._call_general_api(self.api_defs['general_route'], payload)
+        except GeneralAPIError as e:
+            reason = f"{e.error_code}: {e}" if e.error_code else str(e)
+            return None, None, None, e.vendor_task_id, reason
+        return data.get('video_url'), None, data.get('video_id'), data.get('vendor_task_id'), None
+
     def failure_base_name(self, file_path, task_config):
         """Name failure records per generation, as _handle_result does.
 

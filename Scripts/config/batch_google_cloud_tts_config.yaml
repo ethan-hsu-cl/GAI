@@ -1,0 +1,38 @@
+# Google Cloud Text to Speech Configuration (general API /text-to-speech/google-cloud)
+project: 其他
+design_link: ''
+source_video_link: 
+generation_count: 1
+output_folder: Media Files/Google Cloud Text to Speech/1126 Sample
+default_payload:
+  text: Hello from the testbed.
+  language_code: en-US
+  voice_name: en-US-Chirp3-HD-Kore
+  ssml_gender: FEMALE
+  audio_encoding: MP3
+  speaking_rate: 1
+tasks:
+- style_name: Sample
+# Comments and documentation
+comments:
+  about: |
+    Google Cloud Text to Speech: **Cloud Text-to-Speech.** Standard, Wavenet and Chirp voices. Text or SSML is limited to 5000 bytes.
+    Runs /text-to-speech/google-cloud on the testbed's general API ({testbed}/home/ /call_api),
+    billed to `project`. Each task × generation_count is one job named
+    <style_name>-<n>; outputs go to output_folder/Generated_Output.
+  payload: |
+    Request body = default_payload, overridden by each task's payload.
+    A task's prompt fills payload.prompt. Media fields take an http(s) URL,
+    or a local path once the testbed supports uploads.
+    Fields:
+      text (string)
+      ssml (string)
+      language_code (string, required)
+      voice_name (string)
+      ssml_gender (string; one of MALE | FEMALE | NEUTRAL)
+      audio_encoding (string; one of MP3 | LINEAR16 | OGG_OPUS; default MP3)
+      speaking_rate (number; range 0.25..4)
+      pitch (number; range -20..20)
+      volume_gain_db (number; range -96..16)
+      sample_rate_hertz (integer; range 8000..48000)
+      effects_profile_id (array)

@@ -5,6 +5,7 @@ import shutil
 import time
 import json
 from datetime import datetime
+from core.general_api import GeneralAPIError
 from .base_handler import BaseAPIHandler
 
 
@@ -156,6 +157,39 @@ class DreamactorHandler(BaseAPIHandler):
             api_name=self.api_defs['api_name']
         )
 
+    def _build_payload(self, image_url, video_url, task_config):
+        """Request body for the v3 ``/motion-transfer/byteplus`` route
+        (DreamActor M2.0). ``cut_switch`` maps to ``cut_first_second``;
+        ``use_base64`` has no equivalent (the route only takes URLs)."""
+        cut_switch = task_config.get('cut_switch', self.config.get('cut_switch', True))
+        return {
+            'image_url': image_url,
+            'video_url': video_url,
+            'cut_first_second': bool(cut_switch),
+        }
+
+    def _general_api_call(self, file_path, task_config, attempt):
+        """Run one DreamActor job on the general API.
+
+        A non-empty ``video_url_direct`` is sent as the driving video as-is,
+        otherwise the local driving video goes through _media_url. Returns
+        the old route's (video, task_id, time_taken, status_code, debug_info)
+        tuple with the vendor URL as the video; a failed job returns video
+        None and the reason in status_code.
+        """
+        image_url = self._media_url(file_path)
+        video_url = (task_config.get('video_url_direct') or '').strip() \
+            or self._media_url(task_config['video_file'])
+        payload = self._build_payload(image_url, video_url, task_config)
+        started = time.time()
+        try:
+            data = self._call_general_api(self.api_defs['general_route'], payload)
+        except GeneralAPIError as e:
+            reason = f"{e.error_code}: {e}" if e.error_code else str(e)
+            return None, e.vendor_task_id, round(time.time() - started, 1), f"Error: {reason}", None
+        return (data.get('video_url'), data.get('vendor_task_id'),
+                round(time.time() - started, 1), 'success', data)
+
     def _handle_result(self, result, file_path, task_config, output_folder,
                        metadata_folder, base_name, file_name, start_time,
                        attempt):
@@ -217,7 +251,8 @@ class DreamactorHandler(BaseAPIHandler):
             self.logger.warning(
                 f"   ⚠️ API returned None video — generation failed, will retry"
             )
-            _save_fail_meta("API returned None video")
+            _save_fail_meta(f"API returned None video ({status_code})"
+                            if status_code else "API returned None video")
             return False
         elif isinstance(video_dict, dict) and 'video' in video_dict:
             video_path = video_dict['video']

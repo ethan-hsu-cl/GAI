@@ -1,0 +1,37 @@
+# BytePlus Video Enhance Configuration (general API /video-enhance/byteplus)
+project: 其他
+design_link: ''
+source_video_link: 
+generation_count: 1
+output_folder: Media Files/BytePlus Video Enhance/1126 Sample
+default_payload: {}
+tasks:
+- style_name: Sample
+  payload:
+    video_url: ''
+# Comments and documentation
+comments:
+  about: |
+    BytePlus Video Enhance: **BytePlus AI MediaKit Video Enhance.** scene applies to standard only; bit_depth above 8 needs professional. resolution / resolution_limit and bitrate / bitrate_level are mutually exclusive. Standard takes about 6–10 minutes and professional 20–30 minutes per minute of video. The output URL is valid for 24 hours.
+    Runs /video-enhance/byteplus on the testbed's general API ({testbed}/home/ /call_api),
+    billed to `project`. Each task × generation_count is one job named
+    <style_name>-<n>; outputs go to output_folder/Generated_Video.
+  payload: |
+    Request body = default_payload, overridden by each task's payload.
+    A task's prompt fills payload.prompt. Media fields take an http(s) URL,
+    or a local path once the testbed supports uploads.
+    Fields:
+      video_url (string, required; media: http(s) URL or a local file path)
+      tool_version (string; one of standard | professional)
+      scene (string; one of common | ugc | short_series | aigc | old_film)
+      enhance_style (string; one of hd | natural)
+      resolution (string; one of 240p | 360p | 480p | 540p | 720p | 1080p | 2k | 4k | 8k)
+      resolution_limit (integer; range 128..4320): Short-side pixel limit.
+      bitrate_level (string; one of low | medium | high)
+      bitrate (integer; range 10..150000): kbps.
+      fps (number; range 15..120)
+      bit_depth (integer; one of 8 | 10 | 12)
+      client_token (string): Idempotency token.
+      queue_id (string)
+      callback_url (string)
+      callback_args (string)

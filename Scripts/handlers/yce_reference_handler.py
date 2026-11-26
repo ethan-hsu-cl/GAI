@@ -19,6 +19,7 @@ from pathlib import Path
 import time
 from datetime import datetime
 from gradio_client import handle_file
+from core.general_api import GeneralAPIError
 from core.path_utils import safe_path_name, name_room
 from .wan_v3_reference_handler import WanV3ReferenceHandler
 
@@ -105,6 +106,61 @@ class YceReferenceHandler(WanV3ReferenceHandler):
             *([None] * self.AUDIO_SLOTS),
             api_name=self.api_defs['api_name']
         )
+
+    def _build_payload(self, ref_urls, task_config):
+        """Request body for the v3 ``/reference-to-video/perfectcorp`` route
+        (Seedance models).
+
+        The source and its references all go in ``ref_urls`` (source first, so
+        the prompt's @Image 1 still means the source); with no references the
+        source goes alone, which satisfies the route's "at least one
+        reference" rule for Seedance. ``duration_auto`` sends duration -1;
+        seed -1 (random) is left out; output_format and
+        omni_reference_task_type go only to the 2.5 series, which alone takes
+        them.
+        """
+        s = self._settings(task_config)
+        payload = {
+            'model': s['model'],
+            'ref_urls': list(ref_urls),
+            'prompt': task_config.get('prompt', '').strip(),
+            'duration': -1 if s['duration_auto'] else int(s['duration']),
+            'resolution': s['resolution'],
+            'ratio': s['ratio'],
+            'generate_audio': bool(s['generate_audio']),
+        }
+        if s['seed'] is not None and int(s['seed']) >= 0:
+            payload['seed'] = int(s['seed'])
+        if '-2-5-' in s['model']:
+            payload['output_format'] = s['output_format'] or 'mp4'
+            payload['omni_reference_task_type'] = s['omni_task_type'] or 'auto'
+        return payload
+
+    def _general_api_call(self, file_path, task_config, attempt):
+        """Run one YCE reference-to-video job on the general API.
+
+        Overrides the inherited Wan V3 Reference version (a different route).
+        Returns the old /gen_ref_v2 (video, video_url, task_id, status,
+        elapsed, debug_info) tuple; a failed job returns an "Error: ..."
+        status, which _handle_result already treats as a failure.
+        """
+        reference_images = task_config.get('reference_images', []) or []
+        images = ([Path(file_path)] + [Path(r) for r in reference_images])[:self.MAX_GALLERY_IMAGES]
+        s = self._settings(task_config)
+        self.logger.info(
+            f" 📸 Sending 1 source + {len(images) - 1} references "
+            f"({s['model']}, {s['resolution']}, {s['ratio']})"
+        )
+        payload = self._build_payload([self._media_url(p) for p in images], task_config)
+        started = time.time()
+        try:
+            data = self._call_general_api(self.api_defs['general_route'], payload)
+        except GeneralAPIError as e:
+            reason = f"{e.error_code}: {e}" if e.error_code else str(e)
+            return (None, None, e.vendor_task_id, f"Error: {reason}",
+                    round(time.time() - started, 1), None)
+        return (None, data.get('video_url'), data.get('vendor_task_id'), 'success',
+                round(time.time() - started, 1), data)
 
     def _handle_result(self, result, file_path, task_config, output_folder,
                        metadata_folder, base_name, file_name, start_time, attempt):

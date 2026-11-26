@@ -1,0 +1,31 @@
+# Runway Image to Video Configuration (general API /image-to-video/runway)
+project: 其他
+design_link: ''
+source_video_link: 
+generation_count: 1
+output_folder: Media Files/Runway Image to Video/1126 Sample
+default_payload:
+  model: 'gen4_turbo'
+  ratio: '1280:720'
+  duration: 5
+tasks:
+- style_name: Sample
+# Comments and documentation
+comments:
+  about: |
+    Runway Image to Video: Animates a first frame, a last frame, or both (at least one is required). Images must be jpg, png or webp under 16 MB with both sides under 8000 px; an image that does not match ratio is cropped from the center. Ratios and durations per model: gen4_turbo 1280:720, 720:1280, 1104:832, 832:1104, 960:960, 1584:672 and 2–10 s (first frame only); gen3a_turbo 1280:768, 768:1280 and 5 or 10 s. prompt is…
+    Runs /image-to-video/runway on the testbed's general API ({testbed}/home/ /call_api),
+    billed to `project`. Each task × generation_count is one job named
+    <style_name>-<n>; outputs go to output_folder/Generated_Video.
+  payload: |
+    Request body = default_payload, overridden by each task's payload.
+    A task's prompt fills payload.prompt. Media fields take an http(s) URL,
+    or a local path once the testbed supports uploads.
+    Fields:
+      model (string, required)
+      first_image_url (string; media: http(s) URL or a local file path)
+      end_image_url (string; media: http(s) URL or a local file path)
+      prompt (string)
+      ratio (string, required)
+      duration (integer, required)
+      public_figure_moderation (string; one of auto | low)

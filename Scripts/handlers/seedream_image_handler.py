@@ -12,7 +12,17 @@ The response is ``(list[str] paths, str, str)`` — the same shape the shared
 ``_handle_result`` already parses, with the third element recorded under
 ``raw_response.extra_fields``.
 """
-from .image_generation_base import BaseImageGenerationHandler
+from .image_generation_base import BaseImageGenerationHandler, keep_if_valid
+
+# v3 /image-generation/byteplus rules (see the route's schema).
+SEEDREAM_V3_RESOLUTIONS = {
+    'dola-seedream-5-5-261028': ('1K', '2K'),
+    'dola-seedream-5-0-pro-260628': ('1K', '2K'),
+    'seedream-5-0-260128': ('2K', '3K'),
+    'seedream-4-5-251128': ('2K', '4K'),
+}
+SEEDREAM_V3_ASPECT_RATIOS = ('auto', '1:1', '4:3', '3:4', '16:9', '9:16', '3:2', '2:3', '21:9')
+SEEDREAM_LAYER_MODELS = ('dola-seedream-5-5-261028', 'dola-seedream-5-0-pro-260628')
 
 
 class SeedreamImageHandler(BaseImageGenerationHandler):
@@ -93,3 +103,64 @@ class SeedreamImageHandler(BaseImageGenerationHandler):
             sequential_max_images=sequential_max_images,
             api_name=self.api_defs['api_name'],
         )
+
+    def _build_general_payload(self, task_config, image_urls, aspect_ratio):
+        """Request body for v3 ``/image-generation/byteplus``.
+
+        Option mapping from the old /seedream_image args:
+        ``optimize_prompt_mode`` → ``optimize_prompt_options.mode`` (v3 has
+        only 'standard' / 'fast'; 'off' and 'aggressive' are dropped),
+        ``sequential_enabled`` / ``sequential_max_images`` →
+        ``sequential_image_generation_options``. Fields a model doesn't take
+        are left out.
+        """
+        model = str(self._param(task_config, 'model', self.DEFAULT_MODEL))
+        if model not in SEEDREAM_V3_RESOLUTIONS:
+            self.logger.warning(f" ⚠️ model={model!r} is not a v3 Seedream model "
+                                f"({list(SEEDREAM_V3_RESOLUTIONS)}); sending it anyway")
+        payload = {'model': model, 'prompt': task_config['prompt']}
+        if image_urls:
+            payload['image_urls'] = list(image_urls)[:14]
+        keep_if_valid(payload, 'resolution',
+                      str(self._param(task_config, 'resolution', self.DEFAULT_RESOLUTION)),
+                      SEEDREAM_V3_RESOLUTIONS.get(model, ('1K', '2K', '3K', '4K')), self.logger)
+        keep_if_valid(payload, 'aspect_ratio', str(aspect_ratio), SEEDREAM_V3_ASPECT_RATIOS, self.logger)
+        keep_if_valid(payload, 'output_format',
+                      str(self._param(task_config, 'output_format', self.DEFAULT_OUTPUT_FORMAT)),
+                      ('jpeg', 'png'), self.logger)
+
+        if bool(self._param(task_config, 'layer_decomposition', self.DEFAULT_LAYER_DECOMPOSITION)):
+            if model in SEEDREAM_LAYER_MODELS:
+                payload['layer_decomposition'] = True
+            else:
+                self.logger.warning(f" ⚠️ layer_decomposition is not supported by {model}; leaving it out")
+
+        background = str(self._param(task_config, 'background', self.DEFAULT_BACKGROUND))
+        if background == 'transparent' and model not in SEEDREAM_LAYER_MODELS:
+            self.logger.warning(f" ⚠️ background=transparent is not supported by {model}; leaving it out")
+        else:
+            keep_if_valid(payload, 'background', background, ('opaque', 'transparent'), self.logger)
+
+        mode = str(self._param(task_config, 'optimize_prompt_mode', self.DEFAULT_OPTIMIZE_PROMPT_MODE))
+        allowed_modes = ('standard', 'fast') if model == 'dola-seedream-5-0-pro-260628' else ('standard',)
+        if mode in allowed_modes:
+            payload['optimize_prompt_options'] = {'mode': mode}
+        else:
+            self.logger.warning(f" ⚠️ optimize_prompt_mode={mode!r} has no v3 equivalent for {model} "
+                                f"(allowed: {list(allowed_modes)}); leaving it out")
+
+        if bool(self._param(task_config, 'sequential_enabled', self.DEFAULT_SEQUENTIAL_ENABLED)):
+            if model == 'dola-seedream-5-5-261028':
+                self.logger.warning(" ⚠️ sequential generation is not supported by "
+                                    "dola-seedream-5-5-261028; leaving it out")
+            else:
+                max_images = int(self._param(task_config, 'sequential_max_images',
+                                             self.DEFAULT_SEQUENTIAL_MAX_IMAGES))
+                payload['sequential_image_generation_options'] = {
+                    'enabled': True, 'max_images': max(1, min(max_images, 15))}
+        return payload
+
+    def _general_result(self, data, error):
+        """Same ``(images, status_text, extra)`` 3-tuple the old route returned."""
+        images, status = super()._general_result(data, error)
+        return images, status, ''

@@ -1,0 +1,36 @@
+# Kling Lip Sync Configuration (general API /lip-sync/kling)
+project: 其他
+design_link: ''
+source_video_link: 
+generation_count: 1
+output_folder: Media Files/Kling Lip Sync/1126 Sample
+default_payload:
+  session_id: <session_id from identify_face>
+  face_id: '0'
+  audio_start_time: 0
+  audio_end_time: 3000
+  audio_insert_time: 0
+tasks:
+- style_name: Sample
+  payload:
+    audio_url: ''
+# Comments and documentation
+comments:
+  about: |
+    Kling Lip Sync: Dubs one face of a video with an audio clip. session_id and face_id come from identify-face/kling (valid for 24 hours). Times are in milliseconds.
+    Runs /lip-sync/kling on the testbed's general API ({testbed}/home/ /call_api),
+    billed to `project`. Each task × generation_count is one job named
+    <style_name>-<n>; outputs go to output_folder/Generated_Video.
+  payload: |
+    Request body = default_payload, overridden by each task's payload.
+    A task's prompt fills payload.prompt. Media fields take an http(s) URL,
+    or a local path once the testbed supports uploads.
+    Fields:
+      session_id (string, required): From identify-face/kling.
+      face_id (string, required): A faces[].face_id of the same identify_face result.
+      audio_url (string, required; media: http(s) URL or a local file path)
+      audio_start_time (integer, required; range 0..): Milliseconds into the audio.
+      audio_end_time (integer, required): Milliseconds; must be greater than audio_start_time.
+      audio_insert_time (integer, required; range 0..): Milliseconds into the video where the audio starts.
+      speech_volume (number; range 0..2)
+      original_audio_volume (number; range 0..2)

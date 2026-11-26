@@ -1,0 +1,35 @@
+# Google Music Prompt Configuration (general API /music-prompt/google)
+project: 其他
+design_link: ''
+source_video_link: 
+generation_count: 1
+output_folder: Media Files/Google Music Prompt/1126 Sample
+default_payload:
+  music_style_prompt: upbeat synth-pop
+  vocal_preset:
+  - female lead
+  lyrics:
+  - type: verse
+    content: We dance through neon light
+  duration: 45
+  instrumental: false
+tasks:
+- style_name: Sample
+# Comments and documentation
+comments:
+  about: |
+    Google Music Prompt: **Build a Lyria prompt.** Assembles structured fields (genre, mood, instruments, ...) into a prompt for music-generation/google.
+    Runs /music-prompt/google on the testbed's general API ({testbed}/home/ /call_api),
+    billed to `project`. Each task × generation_count is one job named
+    <style_name>-<n>; outputs go to output_folder/Generated_Output.
+  payload: |
+    Request body = default_payload, overridden by each task's payload.
+    A task's prompt fills payload.prompt. Media fields take an http(s) URL,
+    or a local path once the testbed supports uploads.
+    Fields:
+      music_style_prompt (string)
+      vocal_preset (array)
+      lyrics (array)
+      duration (number): Seconds; 0 leaves it unspecified.
+      instrumental (boolean)
+      language (string): Lyrics language.

@@ -1,0 +1,32 @@
+# Google Chat Configuration (general API /chat/google)
+project: 其他
+design_link: ''
+source_video_link: 
+generation_count: 1
+output_folder: Media Files/Google Chat/1126 Sample
+default_payload:
+  model: gemini-2.5-flash
+  params:
+    contents:
+    - role: user
+      parts:
+      - text: Write a one-sentence tagline for a video editing app.
+    generationConfig:
+      temperature: 0.2
+      maxOutputTokens: 1024
+tasks:
+- style_name: Sample
+# Comments and documentation
+comments:
+  about: |
+    Google Chat: **Gemini on Vertex AI.** params is the body of [generateContent](https://cloud.google.com/vertex-ai/generative-ai/docs/reference/rest/v1/projects.locations.endpoints/generateContent). IMAGE in generationConfig.responseModalities is a 400; use image-generation/google.
+    Runs /chat/google on the testbed's general API ({testbed}/home/ /call_api),
+    billed to `project`. Each task × generation_count is one job named
+    <style_name>-<n>; outputs go to output_folder/Generated_Output.
+  payload: |
+    Request body = default_payload, overridden by each task's payload.
+    A task's prompt fills payload.prompt. Media fields take an http(s) URL,
+    or a local path once the testbed supports uploads.
+    Fields:
+      model (string, required): The vendor's model id, e.g. gemini-2.5-flash, gpt-5-mini, claude-opus-5-5.
+      params (object, required): The vendor's request body, forwarded as is.

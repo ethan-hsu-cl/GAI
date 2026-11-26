@@ -1,0 +1,28 @@
+# Kling Virtual Try-On Configuration (general API /virtual-try-on/kling)
+project: 其他
+design_link: ''
+source_video_link: 
+generation_count: 1
+output_folder: Media Files/Kling Virtual Try-On/1126 Sample
+default_payload:
+  model_name: kolors-virtual-try-on-v1-5
+tasks:
+- style_name: Sample
+  payload:
+    cloth_image_url: ''
+    human_image_url: ''
+# Comments and documentation
+comments:
+  about: |
+    Kling Virtual Try-On: Dresses the person in human_image_url in the garment in cloth_image_url. result is KlingVirtualTryOnResult or PageJobFailure.
+    Runs /virtual-try-on/kling on the testbed's general API ({testbed}/home/ /call_api),
+    billed to `project`. Each task × generation_count is one job named
+    <style_name>-<n>; outputs go to output_folder/Generated_Output.
+  payload: |
+    Request body = default_payload, overridden by each task's payload.
+    A task's prompt fills payload.prompt. Media fields take an http(s) URL,
+    or a local path once the testbed supports uploads.
+    Fields:
+      model_name (string, required; one of kolors-virtual-try-on-v1 | kolors-virtual-try-on-v1-5)
+      human_image_url (string, required; media: http(s) URL or a local file path)
+      cloth_image_url (string, required; media: http(s) URL or a local file path)

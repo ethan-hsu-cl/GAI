@@ -15,7 +15,13 @@ from pathlib import Path
 import time
 import shutil
 from datetime import datetime
+from core.general_api import GeneralAPIError
 from .base_handler import BaseAPIHandler
+
+# Optional generation settings the v3 /omni-video/google-gemini route takes,
+# read per task, then from default_settings. Unset ones are left out so the
+# route's own defaults apply.
+OMNI_OPTIONAL_SETTINGS = ('model', 'aspect_ratio', 'duration', 'resolution', 'seed')
 
 
 class GeminiOmniTTVHandler(BaseAPIHandler):
@@ -76,6 +82,63 @@ class GeminiOmniTTVHandler(BaseAPIHandler):
             img5_uri="",
             api_name=self.api_defs["api_name"]
         )
+
+    def _build_payload(self, task_config):
+        """Request body for the v3 ``/omni-video/google-gemini`` route.
+
+        A fresh text-to-video job by default. With a per-task ``parent_id`` it
+        is a multi-turn continuation instead: ``video_task`` is omitted and the
+        parent id (plus ``history_json``, which the route requires with it) is
+        sent.
+        """
+        default_settings = self.config.get("default_settings", {}) or {}
+        payload = {'prompt': task_config.get('prompt', '').strip()}
+        for key in OMNI_OPTIONAL_SETTINGS:
+            value = task_config.get(key)
+            if value is None:
+                value = default_settings.get(key)
+            if value is None or value == '':
+                continue
+            if key == 'duration':
+                value = f"{str(value).rstrip('s')}s"   # 5 / '5' / '5s' -> '5s'
+            elif key == 'seed':
+                value = int(value)
+                if value < 0:
+                    continue
+            payload[key] = value
+
+        parent_id = task_config.get('parent_id')
+        if parent_id:
+            payload['parent_id'] = parent_id
+            payload['parent_id_field'] = default_settings.get(
+                'parent_id_field', 'previous_interaction_id')
+            history = task_config.get('history_json')
+            if history:
+                payload['history_json'] = history
+        else:
+            payload['video_task'] = 'text_to_video'
+        return payload
+
+    def _general_api_call(self, file_path, task_config, attempt):
+        """Run one Gemini Omni text-to-video job on the general API.
+
+        Returns the old route's (status, interaction_id, video_dict, parent_id)
+        tuple; the video dict carries the job-output ``url``, which
+        _handle_result downloads. Failures come back as an "Error: ..."
+        status, which _handle_result treats as a failure.
+        """
+        payload = self._build_payload(task_config)
+        try:
+            data = self._call_general_api(self.api_defs['general_route'], payload)
+        except GeneralAPIError as e:
+            reason = f"{e.error_code}: {e}" if e.error_code else str(e)
+            return f"Error: {reason}", None, None, None
+        interaction_id = data.get('interaction_id')
+        if not data.get('video_url'):
+            text = data.get('text_response') or ''
+            return f"Error: no video returned. {text}".strip(), interaction_id, None, interaction_id
+        return ("Success", interaction_id,
+                {'url': data['video_url'], 'video': None, 'subtitles': None}, interaction_id)
 
     def _handle_result(self, result, file_path, task_config, output_folder,
                        metadata_folder, base_name, file_name, start_time, attempt):

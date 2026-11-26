@@ -1,0 +1,41 @@
+# PerfectCorp Text to Video Configuration (general API /text-to-video/perfectcorp)
+project: 其他
+design_link: ''
+source_video_link: 
+generation_count: 1
+output_folder: Media Files/PerfectCorp Text to Video/1126 Sample
+default_payload:
+  model: viduq3-pro
+  aspect_ratio: "16:9"
+  duration: 5
+  resolution: 720p
+tasks:
+- style_name: Sample
+  prompt: |
+    a cat surfing a big wave at sunset, cinematic
+# Comments and documentation
+comments:
+  about: |
+    PerfectCorp Text to Video: Vidu (q1–q3) and Seedance (dreamina-seedance-*) models through PerfectCorp; native Vidu is text-to-video/vidu. - Inputs must be URLs PerfectCorp can download. - Some fields apply to one model family only (see each field). - use_faceme_key runs on PerfectCorp's FaceMe account. - Seedance may return several videos (dst_count): video_urls lists them and video_url is the first.
+    Runs /text-to-video/perfectcorp on the testbed's general API ({testbed}/home/ /call_api),
+    billed to `project`. Each task × generation_count is one job named
+    <style_name>-<n>; outputs go to output_folder/Generated_Video.
+  payload: |
+    Request body = default_payload, overridden by each task's payload.
+    A task's prompt fills payload.prompt. Media fields take an http(s) URL,
+    or a local path once the testbed supports uploads.
+    Fields:
+      model (string, required; one of viduq1 | viduq2 | viduq3-pro | viduq3-turbo | dreamina-seedance-2-5-260628 | dreamina-seedance-2-5-flash-261115 | dreamina-seedance-2-0-260128 | dreamina-seedance-2-0-fast-260128 | dreamina-seedance-2-0-mini-260615): Vidu models run the Vidu effect; dreamina-seedance-* models run the Seedance (bp*) effect.
+      prompt (string, required): At most 5000 characters for Vidu models; not limited for Seedance (left to PerfectCorp).
+      style (string; one of general | anime): Vidu only; viduq1 only.
+      duration (integer; range -1..30): Seconds. Vidu 1–16 (q1 models only 5; q2 1–10; q3 1–16). Seedance 1–30, or -1 to let the model choose.
+      aspect_ratio (string; one of 16:9 | 9:16 | 3:4 | 4:3 | 1:1): Vidu only; Seedance uses ratio.
+      resolution (string; one of 360p | 480p | 540p | 720p | 1080p | 2K | 4k): Vidu: 360p–2K (q1 models only 1080p; 480p and 4k rejected). Seedance: 480p, 720p, 1080p, 4k only.
+      movement_amplitude (string; one of auto | small | medium | large): Vidu only.
+      audio (boolean): Vidu only. Generate audio. Defaults to off for q1/q2 models, on for q3.
+      ratio (string; one of 16:9 | 9:16 | 4:3 | 1:1 | 3:4 | 21:9 | adaptive): Seedance only.
+      generate_audio (boolean): Seedance only. Generate audio; default false.
+      seed (integer; range 0..): Seedance only.
+      output_format (string; one of mp4 | mov): Seedance 2.5 series only (dreamina-seedance-2-5-260628, dreamina-seedance-2-5-flash-261115); default mp4.
+      dst_count (integer; default 1; range 1..4): Seedance only. Number of videos; all are listed in video_urls.
+      use_faceme_key (boolean; default False): Run on PerfectCorp's FaceMe account instead of the default one.

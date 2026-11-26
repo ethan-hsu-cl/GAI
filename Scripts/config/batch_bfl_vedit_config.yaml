@@ -1,0 +1,28 @@
+# BFL Video Edit Configuration (general API /video-edit/bfl)
+project: 其他
+design_link: ''
+source_video_link: 
+generation_count: 1
+output_folder: Media Files/BFL Video Edit/1126 Sample
+default_payload: {}
+tasks:
+- style_name: Sample
+  prompt: |
+    Turn the scene into a snowy winter day.
+  payload:
+    video_url: ''
+# Comments and documentation
+comments:
+  about: |
+    BFL Video Edit: **FLUX Video Edit.** Edits the mp4 at video_url as the prompt says; length, framing, camera, timing and audio come from the source. Source: at most 15 s (longer is rejected), 50 MiB, at least 160 px per side. Output is 24 fps, scaled down to 720p if larger.
+    Runs /video-edit/bfl on the testbed's general API ({testbed}/home/ /call_api),
+    billed to `project`. Each task × generation_count is one job named
+    <style_name>-<n>; outputs go to output_folder/Generated_Video.
+  payload: |
+    Request body = default_payload, overridden by each task's payload.
+    A task's prompt fills payload.prompt. Media fields take an http(s) URL,
+    or a local path once the testbed supports uploads.
+    Fields:
+      video_url (string, required; media: http(s) URL or a local file path)
+      prompt (string, required)
+      safety_tolerance (integer; range 0..4)

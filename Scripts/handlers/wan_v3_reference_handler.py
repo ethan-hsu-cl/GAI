@@ -296,6 +296,21 @@ class WanV3ReferenceHandler(WanV3BaseHandler):
 
         return self._predict_wan_v3(task_config, images=self._gallery(all_images))
 
+    def _general_api_call(self, file_path, task_config, attempt):
+        """Run one Wan V3 Reference job on the general API.
+
+        The source and its references all go as reference_image items, as they
+        did in the old gallery; with no references the source goes alone.
+        """
+        reference_images = task_config.get('reference_images', [])
+        all_images = [Path(file_path)] + [Path(ref) for ref in reference_images]
+        self.logger.info(
+            f" 📸 Sending 1 source + {len(reference_images)} references "
+            f"({task_config.get('ratio', 'adaptive')})"
+        )
+        return self._run_general(
+            task_config, [('reference_image', self._media_url(p)) for p in all_images])
+
     def _handle_result(self, result, file_path, task_config, output_folder,
                        metadata_folder, base_name, file_name, start_time, attempt):
         """Handle Wan V3 Reference API result.

@@ -1,0 +1,29 @@
+# ElevenLabs Text to Sound Configuration (general API /text-to-sound/elevenlabs)
+project: 其他
+design_link: ''
+source_video_link: 
+generation_count: 1
+output_folder: Media Files/ElevenLabs Text to Sound/1126 Sample
+default_payload:
+  text: Spacious braam suitable for high-impact movie trailer moments
+  duration_seconds: 5
+  prompt_influence: 0.3
+tasks:
+- style_name: Sample
+# Comments and documentation
+comments:
+  about: |
+    ElevenLabs Text to Sound: **ElevenLabs Text to Sound Effects.** Generates one MP3 sound effect (44.1 kHz, 128 kbps) from a text description with ElevenLabs.
+    Runs /text-to-sound/elevenlabs on the testbed's general API ({testbed}/home/ /call_api),
+    billed to `project`. Each task × generation_count is one job named
+    <style_name>-<n>; outputs go to output_folder/Generated_Output.
+  payload: |
+    Request body = default_payload, overridden by each task's payload.
+    A task's prompt fills payload.prompt. Media fields take an http(s) URL,
+    or a local path once the testbed supports uploads.
+    Fields:
+      text (string, required): Description of the sound effect.
+      model_id (string; one of eleven_text_to_sound_v2 | eleven_text_to_sound_v3; default eleven_text_to_sound_v2)
+      duration_seconds (number; range 0.5..30): Omit to let the model choose the length.
+      prompt_influence (number; range 0..1): Higher values follow the prompt more closely.
+      loop (boolean; default False): Create a smoothly looping sound effect.

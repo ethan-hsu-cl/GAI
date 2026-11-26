@@ -42,11 +42,27 @@ from pathlib import Path
 from gradio_client import Client, handle_file
 from PIL import Image
 
-from core.config_loader import expand_testbed
+from core.config_loader import expand_testbed, load_api_definitions
+from core.general_api import GeneralAPIError
 from core.path_utils import name_room, fit_name, SUFFIX_ROOM
 from .base_handler import BaseAPIHandler, ValidationError
 from .image_generation_base import build_selection_plan
-from .kling_handler import predict_image_to_video
+from .image_generation_base import general_image_entries
+from .kling_handler import (predict_image_to_video, kling_model_name,
+                            KLING_V2_MODELS, KLING_OMNI_MODELS, KLING_SOUND_MODELS)
+from .nano_banana_handler import build_google_payload
+from .openai_image_handler import build_openai_payload
+
+# General API (v3) routes per step, used when an API definition doesn't name
+# one. The image step follows the image service's own API definition.
+GENERAL_IMAGE_ROUTES = {
+    'nano_banana': '/image-generation/google',
+    'openai_image': '/image-generation/openai',
+}
+# Kling image-to-video, and Wan 3.0 (wan3.0-video) — the model behind the old
+# /wan_v3 gradio route. /image-to-video/alibaba-wan is Wan 2.7, so it is not used.
+GENERAL_KLING_ROUTE = '/image-to-video/kling'
+GENERAL_WAN_V3_ROUTE = '/omni-video/alibaba'
 
 
 # Original-frame staging is specific to the I2I2V pipeline. It lives here so
@@ -313,6 +329,34 @@ class I2i2vHandler(BaseAPIHandler):
         self._additional_pools = {}   # task_key → {'pools': [[Path,...]], 'mode': str}
         self._source_indices = {}     # task_key → {str(source_path): sorted_index}
         self._pool_lock = threading.Lock()
+        # Testbed general API: when the switch is on, every step (image and
+        # video) goes through processor.client (the {testbed}/home/ app) and the
+        # per-service Kling / Wan gradio clients are never built.
+        self._use_general = self.uses_general_api(self.api_defs)
+        # str(saved frame path) → the image route's output URL, so the video
+        # step can pass the generated image straight on (no upload needed).
+        self._frame_urls = {}
+
+    def _general_api_call(self, file_path, task_config, attempt):
+        """Image-gen → video-gen through the general API.
+
+        Same pipeline (and result dict) as ``_make_api_call``; the image and
+        video steps switch to their v3 routes on ``self._use_general``.
+        """
+        return I2i2vHandler._make_api_call(self, file_path, task_config, attempt)
+
+    @staticmethod
+    def _general_route(api_name, default):
+        """The ``general_route`` of another API's definition (or ``default``)."""
+        try:
+            return load_api_definitions().get(api_name, {}).get('general_route') or default
+        except Exception:  # noqa: BLE001 — definitions unreadable: use the default
+            return default
+
+    def _frame_url(self, image_path):
+        """http(s) URL of a frame for the video step: the image route's own
+        output URL when this run generated it, else an upload of the file."""
+        return self._frame_urls.get(str(image_path)) or self._media_url(image_path)
 
     def _get_kling_client(self):
         """Lazily create the Kling Gradio client (separate testbed).
@@ -663,6 +707,11 @@ class I2i2vHandler(BaseAPIHandler):
             f"resolution={resolution}, aspect={aspect_ratio}{extra}"
         )
 
+        if self._use_general:
+            return self._call_image_api_general(
+                service, model, prompt, resolution, aspect_ratio, image_inputs,
+                task_config, api_params), debug
+
         if service == 'openai_image':
             quality = str(task_config.get('image_quality') or api_params.get('image_quality', 'auto'))
             with self._image_semaphore:
@@ -687,6 +736,56 @@ class I2i2vHandler(BaseAPIHandler):
                     api_name=api_name,
                 )
             return self._parse_nano_banana_response(result), debug
+
+    def _call_image_api_general(self, service, model, prompt, resolution, aspect_ratio,
+                                image_inputs, task_config, api_params):
+        """Image step on the v3 route of the configured image service.
+
+        Returns a parsed tuple for ``_save_generated_image``: an output URL as
+        ``('path_or_url', url, '')`` (so the URL can feed the video step), or
+        inline base64 as ``('bytes', data, ext, id)``.
+        """
+        image_urls = [self._media_url(p) for p in image_inputs]
+        if service == 'openai_image':
+            route = self._general_route('openai_image', GENERAL_IMAGE_ROUTES['openai_image'])
+            payload = build_openai_payload(
+                model=model, prompt=prompt,
+                quality=str(task_config.get('image_quality') or api_params.get('image_quality', 'auto')),
+                resolution=resolution, aspect_ratio=aspect_ratio,
+                image_urls=image_urls, logger=self.logger)
+        else:
+            route = self._general_route('nano_banana', GENERAL_IMAGE_ROUTES['nano_banana'])
+            payload = build_google_payload(
+                model=model, prompt=prompt, resolution=resolution,
+                aspect_ratio=aspect_ratio, image_urls=image_urls, logger=self.logger)
+
+        try:
+            with self._image_semaphore:
+                data = self._call_general_api(route, payload)
+        except GeneralAPIError as e:
+            reason = f"{e.error_code}: {e}" if e.error_code else str(e)
+            raise RuntimeError(f"{service}: {reason}") from e
+
+        if service == 'openai_image':
+            entries = general_image_entries(data)
+            if not entries:
+                raise RuntimeError(f"openai_image: no image in job output ({str(data)[:200]})")
+            return ('path_or_url', entries[0], '')
+
+        texts = []
+        for part in (data or {}).get('parts') or []:
+            if not isinstance(part, dict) or not part.get('data'):
+                continue
+            value = str(part['data'])
+            if part.get('type') == 'Image':
+                if value.startswith(('http://', 'https://', 'data:')):
+                    return ('path_or_url', value, '')
+                header, sep, b64 = value.partition(',')
+                ext = header.split('/')[1].split(';')[0] if sep and header.startswith('image') else 'png'
+                return ('bytes', base64.b64decode(b64 if sep else value), ext, data.get('id'))
+            if part.get('type') == 'Text':
+                texts.append(value)
+        raise RuntimeError(f"nano_banana: {'; '.join(texts) or 'no image in response'}")
 
     def _parse_nano_banana_response(self, result):
         """Extract base64 image bytes from a /nano_banana response.
@@ -832,6 +931,8 @@ class I2i2vHandler(BaseAPIHandler):
         out_path = frames_folder / f"{base_name}_image{ext}"
         if not self.processor.download_file(download_url, out_path):
             raise RuntimeError(f"openai_image: download failed from {download_url}")
+        if self._use_general and path_str.startswith(('http://', 'https://')):
+            self._frame_urls[str(out_path)] = path_str
         return out_path
 
     def _call_kling_api(self, image_path, task_config):
@@ -840,6 +941,8 @@ class I2i2vHandler(BaseAPIHandler):
         Returns:
             tuple: (url, video_dict, video_id, task_id, error_msg)
         """
+        if self._use_general:
+            return self._call_kling_general(image_path, task_config)
         api_params = self.api_defs.get('api_params', {})
         client = self._get_kling_client()
 
@@ -908,6 +1011,8 @@ class I2i2vHandler(BaseAPIHandler):
         Returns:
             tuple: (url, video_dict, video_id, task_id, error_msg)
         """
+        if self._use_general:
+            return self._call_wan_v3_general(image_path, task_config)
         api_params = self.api_defs.get('api_params', {})
         client = self._get_wan_client()
 
@@ -997,6 +1102,109 @@ class I2i2vHandler(BaseAPIHandler):
         if not url and not local:
             return None, None, None, task_id, 'wan_v3 returned no video'
         return url, ({'video': str(local)} if local else None), None, task_id, None
+
+    def _build_kling_payload(self, image_url, task_config):
+        """Request body for v3 ``/image-to-video/kling`` from the video_* fields.
+
+        Same per-model rules as KlingHandler: fields a model doesn't take
+        (mode on -master / turbo, negative_prompt on v2 + omni, sound outside
+        v2.6 / v3 / omni, resolution outside the v2 family) are left out.
+        """
+        api_params = self.api_defs.get('api_params', {})
+        model = kling_model_name(task_config.get('video_model') or api_params.get('video_model', 'v3'))
+        payload = {
+            'model_name': model,
+            'image_url': image_url,
+            'prompt': task_config.get('video_prompt', ''),
+            'duration': int(task_config.get('video_duration') or api_params.get('video_duration', 5)),
+        }
+        is_v2 = model in KLING_V2_MODELS
+        is_omni = model in KLING_OMNI_MODELS
+        if not is_v2 and '-master' not in model:
+            payload['mode'] = task_config.get('video_mode') or api_params.get('video_mode', 'pro')
+        negative = task_config.get('video_negative_prompt')
+        if negative:
+            if not is_v2 and not is_omni:
+                payload['negative_prompt'] = negative
+            else:
+                self.logger.warning(f"   ⚠️ [VID] {model} takes no negative prompt; "
+                                    "video_negative_prompt is being ignored")
+        if model.startswith('kling-v1'):
+            payload['cfg_scale'] = 0.5
+        if model in KLING_SOUND_MODELS:
+            payload['sound'] = 'on' if self._resolve_sound_enabled(task_config, api_params) else 'off'
+        if is_v2:
+            payload['resolution'] = str(
+                task_config.get('video_resolution') or api_params.get('video_resolution', '720p')).lower()
+        ratio = str(task_config.get('video_ratio') or '')
+        if is_omni and ratio and ratio not in ('auto', 'adaptive'):
+            payload['aspect_ratio'] = ratio
+        return payload
+
+    def _call_kling_general(self, image_path, task_config):
+        """Kling video step on the general API; returns Kling's 5-tuple."""
+        route = self._general_route('kling', GENERAL_KLING_ROUTE)
+        payload = self._build_kling_payload(self._frame_url(image_path), task_config)
+        shown = {k: v for k, v in payload.items() if k not in ('prompt', 'negative_prompt')}
+        self.logger.info(f"   🎬 [VID] {route}: {shown}")
+        return self._run_video_job(route, payload)
+
+    def _build_wan_v3_payload(self, image_url, task_config):
+        """Request body for v3 ``/omni-video/alibaba`` (Wan 3.0, first-frame
+        mode) from the same video_* fields the old /wan_v3 call used:
+        video_duration_auto → ``duration: -1``, video_audio_out → ``audio``,
+        video_thinking → ``enable_thinking``. Wan takes no negative prompt."""
+        api_params = self.api_defs.get('api_params', {})
+        resolution = str(task_config.get('video_resolution')
+                         or api_params.get('video_resolution', '720P')).upper()
+        if resolution not in self.WAN_RESOLUTIONS:
+            self.logger.warning(f" ⚠️ Unsupported video_resolution={resolution!r} for wan_v3; using '720P'")
+            resolution = '720P'
+        ratio = str(task_config.get('video_ratio') or api_params.get('video_ratio', 'adaptive'))
+        if ratio not in self.WAN_RATIOS:
+            self.logger.warning(f" ⚠️ Unsupported video_ratio={ratio!r} for wan_v3; using 'adaptive'")
+            ratio = 'adaptive'
+        duration_auto = self._as_bool(task_config.get('video_duration_auto'),
+                                      api_params.get('video_duration_auto', False))
+        if task_config.get('video_negative_prompt'):
+            self.logger.warning(
+                "   ⚠️ [VID] wan_v3 accepts no negative prompt — "
+                f"video_negative_prompt is being ignored for style "
+                f"{task_config.get('style_name', '?')!r}")
+        payload = {
+            'media': [{'type': 'first_frame', 'url': image_url}],
+            'resolution': resolution,
+            'ratio': ratio,
+            'duration': -1 if duration_auto else int(
+                task_config.get('video_duration') or api_params.get('video_duration', 5)),
+            'audio': self._as_bool(task_config.get('video_audio_out'),
+                                   api_params.get('video_audio_out', True)),
+            'enable_thinking': self._as_bool(task_config.get('video_thinking'),
+                                             api_params.get('video_thinking', False)),
+        }
+        if task_config.get('video_prompt'):
+            payload['prompt'] = task_config['video_prompt']
+        return payload
+
+    def _call_wan_v3_general(self, image_path, task_config):
+        """Wan 3.0 video step on the general API; returns Kling's 5-tuple."""
+        route = GENERAL_WAN_V3_ROUTE
+        payload = self._build_wan_v3_payload(self._frame_url(image_path), task_config)
+        shown = {k: v for k, v in payload.items() if k != 'prompt'}
+        self.logger.info(f"   🎬 [VID] {route}: {shown}")
+        return self._run_video_job(route, payload)
+
+    def _run_video_job(self, route, payload):
+        """Run a v3 video job → (url, video_dict, video_id, task_id, error)."""
+        try:
+            data = self._call_general_api(route, payload)
+        except GeneralAPIError as e:
+            reason = f"{e.error_code}: {e}" if e.error_code else str(e)
+            return None, None, None, e.vendor_task_id, reason
+        url = data.get('video_url') or next(iter(data.get('video_urls') or []), None)
+        if not url:
+            return None, None, None, data.get('vendor_task_id'), 'job output has no video_url'
+        return url, None, data.get('video_id'), data.get('vendor_task_id'), None
 
     def _make_api_call(self, file_path, task_config, attempt):
         """Run image-gen → video-gen for a single source image.

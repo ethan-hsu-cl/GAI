@@ -1,0 +1,30 @@
+# Google Music Generation Configuration (general API /music-generation/google)
+project: 其他
+design_link: ''
+source_video_link: 
+generation_count: 1
+output_folder: Media Files/Google Music Generation/1126 Sample
+default_payload:
+  model: lyria-3-clip-preview
+  candidate_count: 1
+tasks:
+- style_name: Sample
+  prompt: |
+    Create a 30-second upbeat synth-pop song.
+# Comments and documentation
+comments:
+  about: |
+    Google Music Generation: **Google Lyria music generation.** Generates music with Lyria 3. Up to 10 reference images (20 MB each).
+    Runs /music-generation/google on the testbed's general API ({testbed}/home/ /call_api),
+    billed to `project`. Each task × generation_count is one job named
+    <style_name>-<n>; outputs go to output_folder/Generated_Output.
+  payload: |
+    Request body = default_payload, overridden by each task's payload.
+    A task's prompt fills payload.prompt. Media fields take an http(s) URL,
+    or a local path once the testbed supports uploads.
+    Fields:
+      prompt (string, required)
+      model (string, required; one of lyria-3-clip-preview | lyria-3-pro-preview)
+      image_urls (array; media: http(s) URL or a local file path): get_url of uploaded reference images, at most 20 MB each.
+      candidate_count (integer, required; range 1..5)
+      department (string): Department name for usage reports.

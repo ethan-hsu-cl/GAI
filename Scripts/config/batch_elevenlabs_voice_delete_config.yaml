@@ -1,0 +1,23 @@
+# ElevenLabs Voices Delete Configuration (general API /voices/delete/elevenlabs)
+project: 其他
+design_link: ''
+source_video_link: 
+generation_count: 1
+output_folder: Media Files/ElevenLabs Voices Delete/1126 Sample
+default_payload:
+  voice_id: 21m00Tcm4TlvDq8ikWAM
+tasks:
+- style_name: Sample
+# Comments and documentation
+comments:
+  about: |
+    ElevenLabs Voices Delete: **Delete an ElevenLabs voice.** The ElevenLabs account is shared: any client can delete any voice in it.
+    Runs /voices/delete/elevenlabs on the testbed's general API ({testbed}/home/ /call_api),
+    billed to `project`. Each task × generation_count is one job named
+    <style_name>-<n>; outputs go to output_folder/Generated_Output.
+  payload: |
+    Request body = default_payload, overridden by each task's payload.
+    A task's prompt fills payload.prompt. Media fields take an http(s) URL,
+    or a local path once the testbed supports uploads.
+    Fields:
+      voice_id (string, required)

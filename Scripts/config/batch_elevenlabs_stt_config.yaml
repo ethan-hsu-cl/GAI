@@ -1,0 +1,31 @@
+# ElevenLabs Speech to Text Configuration (general API /speech-to-text/elevenlabs)
+project: 其他
+design_link: ''
+source_video_link: 
+generation_count: 1
+output_folder: Media Files/ElevenLabs Speech to Text/1126 Sample
+default_payload:
+  model_id: scribe_v2
+  diarize: true
+tasks:
+- style_name: Sample
+  payload:
+    audio_url: ''
+# Comments and documentation
+comments:
+  about: |
+    ElevenLabs Speech to Text: Transcribes audio (up to 100 MB) with ElevenLabs Scribe.
+    Runs /speech-to-text/elevenlabs on the testbed's general API ({testbed}/home/ /call_api),
+    billed to `project`. Each task × generation_count is one job named
+    <style_name>-<n>; outputs go to output_folder/Generated_Output.
+  payload: |
+    Request body = default_payload, overridden by each task's payload.
+    A task's prompt fills payload.prompt. Media fields take an http(s) URL,
+    or a local path once the testbed supports uploads.
+    Fields:
+      audio_url (string, required; media: http(s) URL or a local file path)
+      filename (string)
+      model_id (string; default scribe_v2)
+      language_code (string)
+      num_speakers (integer; range 0..32)
+      diarize (boolean; default True)

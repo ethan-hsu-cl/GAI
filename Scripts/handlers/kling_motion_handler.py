@@ -5,7 +5,9 @@ import shutil
 import time
 import json
 from datetime import datetime
+from core.general_api import GeneralAPIError
 from .base_handler import BaseAPIHandler
+from .kling_handler import kling_model_name
 
 
 class KlingMotionHandler(BaseAPIHandler):
@@ -180,6 +182,54 @@ class KlingMotionHandler(BaseAPIHandler):
             ),
             api_name=self.api_defs['api_name']
         )
+
+    def _setting(self, task_config, key, default):
+        """Per-task value, else root config, else api_params (as _make_api_call)."""
+        return task_config.get(key, self.config.get(
+            key, self.api_defs.get('api_params', {}).get(key, default)))
+
+    def _build_payload(self, image_url, video_url, task_config):
+        """Request body for the v3 ``/motion-transfer/kling`` route.
+
+        ``keep_original_sound`` becomes 'yes'/'no'; ``element_list_str``
+        (comma-separated ids) becomes the integer ``element_ids`` list, sent
+        only for kling-v3 as the route requires. An empty prompt is left out.
+        """
+        model = kling_model_name(self._setting(task_config, 'model', 'v3'))
+        payload = {
+            'model_name': model,
+            'image_url': image_url,
+            'video_url': video_url,
+            'character_orientation': self._setting(task_config, 'character_orientation', 'video'),
+            'mode': self._setting(task_config, 'mode', 'pro'),
+            'keep_original_sound': 'yes' if self._setting(task_config, 'keep_original_sound', True) else 'no',
+        }
+        prompt = self._setting(task_config, 'prompt', '')
+        if prompt:
+            payload['prompt'] = prompt
+        elements = str(self._setting(task_config, 'element_list_str', '') or '')
+        ids = [int(x) for x in elements.replace(';', ',').split(',') if x.strip()]
+        if ids:
+            if model != 'kling-v3':
+                raise ValueError(f"element_list_str needs model v3 on /motion-transfer/kling, not {model}")
+            payload['element_ids'] = ids
+        return payload
+
+    def _general_api_call(self, file_path, task_config, attempt):
+        """Run one Kling motion-control job through the general API.
+
+        Returns the same (url, video_dict, video_id, task_id, error) tuple the
+        old /MotionControlSubmit endpoint did, so _handle_result is unchanged.
+        """
+        payload = self._build_payload(self._media_url(file_path),
+                                      self._media_url(task_config['video_file']),
+                                      task_config)
+        try:
+            data = self._call_general_api(self.api_defs['general_route'], payload)
+        except GeneralAPIError as e:
+            reason = f"{e.error_code}: {e}" if e.error_code else str(e)
+            return None, None, None, e.vendor_task_id, reason
+        return data.get('video_url'), None, data.get('video_id'), data.get('vendor_task_id'), None
 
     def _handle_result(self, result, file_path, task_config, output_folder,
                        metadata_folder, base_name, file_name, start_time,

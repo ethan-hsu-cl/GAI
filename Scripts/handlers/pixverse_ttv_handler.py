@@ -5,6 +5,8 @@ import re
 import shutil
 from datetime import datetime
 from .base_handler import BaseAPIHandler
+from .pixverse_effect_handler import (pixverse_template_id, pixverse_duration,
+                                      pixverse_common_fields, pixverse_result)
 
 
 class PixverseTTVHandler(BaseAPIHandler):
@@ -60,6 +62,30 @@ class PixverseTTVHandler(BaseAPIHandler):
             thinking_type=default_settings.get("thinking_type", "auto"),
             api_name=self.api_defs["api_name"]
         )
+
+    def _build_payload(self, task_config):
+        """Request body for the v3 ``/text-to-video/pixverse`` route."""
+        settings = self.config.get("default_settings", {})
+        model = task_config.get("model", settings.get("model", "v6"))
+        payload = {
+            "model": model,
+            "prompt": task_config.get("prompt", "") or "",
+            "aspect_ratio": task_config.get("aspect_ratio", settings.get("aspect_ratio", "16:9")),
+            "duration": pixverse_duration(model, settings),
+            "quality": settings.get("quality", "540p"),
+        }
+        payload.update(pixverse_common_fields(model, settings, task_config))
+        template_id = pixverse_template_id(self, task_config.get("effect"),
+                                           task_config.get("custom_effect_id"))
+        if template_id:
+            payload["effect"] = template_id
+        return payload
+
+    def _general_api_call(self, file_path, task_config, attempt):
+        """Run one PixVerse text-to-video job through the general API; returns
+        the old /submit_4 result shape so _handle_result is unchanged."""
+        return pixverse_result(self, self.api_defs["general_route"],
+                               self._build_payload(task_config))
 
     def _handle_result(self, result, file_path, task_config, output_folder,
                        metadata_folder, base_name, file_name, start_time, attempt):

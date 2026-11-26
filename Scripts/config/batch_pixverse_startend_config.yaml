@@ -1,0 +1,36 @@
+# PixVerse Start/End to Video Configuration (general API /start-end-to-video/pixverse)
+project: 其他
+design_link: ''
+source_video_link: 
+generation_count: 1
+output_folder: Media Files/PixVerse Start/End to Video/1126 Sample
+default_payload:
+  model: 'v5'
+  duration: 5
+  quality: '540p'
+tasks:
+- style_name: Sample
+  payload:
+    first_frame_url: ''
+    last_frame_url: ''
+# Comments and documentation
+comments:
+  about: |
+    PixVerse Start/End to Video: **PixVerse First/Last Frame Transition.**
+    Runs /start-end-to-video/pixverse on the testbed's general API ({testbed}/home/ /call_api),
+    billed to `project`. Each task × generation_count is one job named
+    <style_name>-<n>; outputs go to output_folder/Generated_Video.
+  payload: |
+    Request body = default_payload, overridden by each task's payload.
+    A task's prompt fills payload.prompt. Media fields take an http(s) URL,
+    or a local path once the testbed supports uploads.
+    Fields:
+      model (string, required)
+      first_frame_url (string, required; media: http(s) URL or a local file path)
+      last_frame_url (string, required; media: http(s) URL or a local file path)
+      prompt (string)
+      duration (integer, required; range 1..)
+      quality (string, required)
+      motion_mode (string)
+      seed (integer)
+      generate_audio_switch (boolean)

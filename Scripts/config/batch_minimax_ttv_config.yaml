@@ -1,0 +1,27 @@
+# MiniMax Text to Video Configuration (general API /text-to-video/minimax)
+project: 其他
+design_link: ''
+source_video_link: 
+generation_count: 1
+output_folder: Media Files/MiniMax Text to Video/1126 Sample
+default_payload:
+  model: 'T2V-01'
+tasks:
+- style_name: Sample
+  prompt: |
+    A golden retriever runs across a sunny park toward the camera, tail wagging.
+# Comments and documentation
+comments:
+  about: |
+    MiniMax Text to Video: **Hailuo Text to Video.** Generates a video from prompt with a Hailuo text model, e.g. T2V-01-Director, T2V-01.
+    Runs /text-to-video/minimax on the testbed's general API ({testbed}/home/ /call_api),
+    billed to `project`. Each task × generation_count is one job named
+    <style_name>-<n>; outputs go to output_folder/Generated_Video.
+  payload: |
+    Request body = default_payload, overridden by each task's payload.
+    A task's prompt fills payload.prompt. Media fields take an http(s) URL,
+    or a local path once the testbed supports uploads.
+    Fields:
+      model (string, required)
+      prompt (string, required)
+      prompt_optimizer (boolean)

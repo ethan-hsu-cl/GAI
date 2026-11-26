@@ -6,6 +6,8 @@ import time
 import re
 from datetime import datetime
 from .base_handler import BaseAPIHandler
+from .pixverse_effect_handler import (pixverse_template_id, pixverse_duration,
+                                      pixverse_common_fields, pixverse_result)
 from core.path_utils import safe_path_name, name_room
 
 
@@ -67,6 +69,39 @@ class PixverseI2vHandler(BaseAPIHandler):
             api_name=self.api_defs["api_name"]
         )
     
+    def _build_payload(self, image_url, task_config):
+        """Request body for the v3 ``/image-to-video/pixverse`` route.
+
+        ``effect`` takes a standard template id: custom_effect_id, else the
+        preset effect name looked up in PixVerse's template list.
+        """
+        settings = self.config.get("default_settings", {})
+        model = task_config.get("model", settings.get("model", "v6"))
+        payload = {
+            "model": model,
+            "image_url": image_url,
+            "prompt": task_config.get("prompt", "") or "",
+            "duration": pixverse_duration(model, settings),
+            "quality": settings.get("quality", "540p"),
+        }
+        payload.update(pixverse_common_fields(model, settings, task_config))
+        template_id = pixverse_template_id(self, task_config.get("effect"),
+                                           task_config.get("custom_effect_id"))
+        if template_id:
+            payload["effect"] = template_id
+            if "sound_effect_switch" in settings or "sound_effect_switch" in task_config:
+                payload["sound_effect_switch"] = bool(
+                    task_config.get("sound_effect_switch", settings.get("sound_effect_switch")))
+        return payload
+
+    def _general_api_call(self, file_path, task_config, attempt):
+        """Run one PixVerse image-to-video job through the general API; returns
+        the old /submit_3 result shape so _handle_result is unchanged."""
+        payload = self._build_payload(self._media_url(file_path), task_config)
+        if payload.get("effect"):
+            self.logger.info(f"   Using effect: {task_config.get('effect', '')} (id={payload['effect']})")
+        return pixverse_result(self, self.api_defs["general_route"], payload)
+
     def _handle_result(self, result, file_path, task_config, output_folder, 
                       metadata_folder, base_name, file_name, start_time, attempt):
         """Handle Pixverse API result."""

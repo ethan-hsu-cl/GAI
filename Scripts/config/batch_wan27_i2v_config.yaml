@@ -1,0 +1,36 @@
+# Wan 2.7 Image to Video Configuration (general API /image-to-video/alibaba-wan)
+project: 其他
+design_link: ''
+source_video_link: 
+generation_count: 1
+output_folder: Media Files/Wan 2.7 Image to Video/1126 Sample
+default_payload: {}
+tasks:
+- style_name: Sample
+  payload:
+    image_url: ''
+# Comments and documentation
+  prompt: |
+    The person smiles and waves at the camera.
+comments:
+  about: |
+    Wan 2.7 Image to Video: **Wan 2.7 Image to Video.** Animates the first frame at image_url, optionally to last_frame_url and driven by audio_url (WAV/MP3, 2–30 s). Images: JPEG, PNG (no alpha), BMP or WEBP, 240–8000 px per side, at most 20 MB. ratio is not used: the output follows the image. Model default wan2.7-i2v.
+    Runs /image-to-video/alibaba-wan on the testbed's general API ({testbed}/home/ /call_api),
+    billed to `project`. Each task × generation_count is one job named
+    <style_name>-<n>; outputs go to output_folder/Generated_Video.
+  payload: |
+    Request body = default_payload, overridden by each task's payload.
+    A task's prompt fills payload.prompt. Media fields take an http(s) URL,
+    or a local path once the testbed supports uploads.
+    Fields:
+      model (string): Defaults to the action's wan2.7 model.
+      negative_prompt (string)
+      resolution (string; one of 720P | 1080P)
+      ratio (string; one of 16:9 | 9:16 | 1:1 | 4:3 | 3:4)
+      duration (integer): Seconds: 2–15 (video_edit: 0 keeps the source length, or 2–10).
+      prompt_extend (boolean)
+      seed (integer; range 0..)
+      prompt (string)
+      image_url (string, required; media: http(s) URL or a local file path)
+      last_frame_url (string; media: http(s) URL or a local file path)
+      audio_url (string; media: http(s) URL or a local file path)

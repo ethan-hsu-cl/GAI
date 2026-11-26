@@ -18,6 +18,15 @@
     "base_folder_name": "Report title/filename uses the config's base_folder name.",
     "source_image_metadata": "Per-file metadata names its input 'source_image' (else 'source_file')."
   },
+  "_general_api": {
+    "_about": "Keys for the testbed's general API ({testbed}/home/ /call_api, every job billed to a project). See readme 'General API (v3 routes)'.",
+    "general_route": "The API's v3 job route, e.g. /image-to-video/kling.",
+    "use_general_api": "true: run on the general API (client on {testbed}/home/, handler's _general_api_call). false: the old per-feature route.",
+    "handler": "\"general\": no handler of its own; handlers/general_handler.py runs default_payload + task payload against general_route.",
+    "output": "general handler only: video | image | audio | json — where outputs go and how they are named.",
+    "media_fields": "general handler only: payload fields that take media URLs (local paths are uploaded once the testbed supports it).",
+    "no_report": "Skip the PPTX report (outputs that have no slide layout: images, audio, text/JSON)."
+  },
   "kling_effects": {
     "display_name": "Kling Effects",
     "description": "Kling Video Effects (premade effects)",
@@ -30,6 +39,8 @@
     ],
     "endpoint": "{testbed}/kling/",
     "api_name": "/VideoEffect",
+    "general_route": "/video-effect/kling",
+    "use_general_api": false,
     "file_types": [
       ".jpg",
       ".jpeg",
@@ -198,6 +209,8 @@
     ],
     "endpoint": "{testbed}/kling/",
     "api_name": "/Image2Video",
+    "general_route": "/image-to-video/kling",
+    "use_general_api": false,
     "file_types": [
       ".jpg",
       ".jpeg",
@@ -248,6 +261,8 @@
     ],
     "endpoint": "{testbed}/kling/",
     "api_name": "/EndFrame",
+    "general_route": "/image-to-video/kling",
+    "use_general_api": false,
     "file_types": [
       ".jpg",
       ".jpeg",
@@ -321,6 +336,8 @@
     ],
     "endpoint": "{testbed}/image_generation/",
     "api_name": "/openai_image",
+    "general_route": "/image-generation/openai",
+    "use_general_api": false,
     "file_types": [
       ".jpg",
       ".jpeg",
@@ -415,6 +432,8 @@
     ],
     "endpoint": "{testbed}/image_generation/",
     "api_name": "/seedream_image",
+    "general_route": "/image-generation/byteplus",
+    "use_general_api": false,
     "file_types": [
       ".jpg",
       ".jpeg",
@@ -521,6 +540,8 @@
     ],
     "endpoint": "{testbed}/image_generation/",
     "api_name": "/nano_banana",
+    "general_route": "/image-generation/google",
+    "use_general_api": false,
     "file_types": [
       ".jpg",
       ".jpeg",
@@ -573,6 +594,8 @@
     ],
     "endpoint": "{testbed}/video_effect/",
     "api_name": "/effect_submit_api",
+    "general_route": "/video-effect/vidu",
+    "use_general_api": false,
     "file_types": [
       ".jpg",
       ".jpeg",
@@ -638,6 +661,8 @@
     ],
     "endpoint": "{testbed}/video_effect/",
     "api_name": "/submitI2V",
+    "general_route": "/image-to-video/vidu",
+    "use_general_api": false,
     "file_types": [
       ".jpg",
       ".jpeg",
@@ -725,6 +750,8 @@
     ],
     "endpoint": "{testbed}/video_effect/",
     "api_name": "/reference_api",
+    "general_route": "/reference-to-video/vidu",
+    "use_general_api": false,
     "file_types": [
       ".jpg",
       ".jpeg",
@@ -784,6 +811,8 @@
     ],
     "endpoint": "{testbed}/genvideo/",
     "api_name": "/submit_img2img",
+    "general_route": "/image-generation/openai",
+    "use_general_api": false,
     "file_types": [
       ".jpg",
       ".jpeg",
@@ -845,6 +874,8 @@
     ],
     "endpoint": "{testbed}/video_effect/",
     "api_name": "/submit_3",
+    "general_route": "/image-to-video/pixverse",
+    "use_general_api": false,
     "file_types": [
       ".jpg",
       ".jpeg",
@@ -913,6 +944,8 @@
     ],
     "endpoint": "{testbed}/video_effect/",
     "api_name": "/submit_5",
+    "general_route": "/video-effect/pixverse",
+    "use_general_api": false,
     "file_types": [
       ".jpg",
       ".jpeg",
@@ -992,6 +1025,8 @@
     ],
     "endpoint": "{testbed}/video_effect/",
     "api_name": "/submit_4",
+    "general_route": "/text-to-video/pixverse",
+    "use_general_api": true,
     "file_types": [],
     "validation": {},
     "folders": {
@@ -1137,6 +1172,8 @@
     ],
     "endpoint": "{testbed}/google_veo/",
     "api_name": "/text_to_video",
+    "general_route": "/omni-video/google-veo",
+    "use_general_api": false,
     "file_types": [],
     "validation": {},
     "folders": {
@@ -1215,6 +1252,8 @@
     ],
     "endpoint": "{testbed}/google_veo/",
     "api_name": "/image_to_video",
+    "general_route": "/omni-video/google-veo",
+    "use_general_api": false,
     "file_types": [
       ".jpg",
       ".jpeg",
@@ -1301,6 +1340,8 @@
     ],
     "endpoint": "{testbed}/video_effect/",
     "api_name": "/process_dreamactor",
+    "general_route": "/motion-transfer/byteplus",
+    "use_general_api": false,
     "file_types": {
       "image": [
         ".jpg",
@@ -1370,6 +1411,8 @@
     ],
     "endpoint": "{testbed}/video_effect/",
     "api_name": "/motion_swap_submit",
+    "general_route": "/motion-transfer/vidu",
+    "use_general_api": false,
     "file_types": {
       "image": [
         ".jpg",
@@ -1433,6 +1476,8 @@
     ],
     "endpoint": "{testbed}/kling/",
     "api_name": "/TextToVideo",
+    "general_route": "/text-to-video/kling",
+    "use_general_api": true,
     "file_types": [],
     "validation": {},
     "folders": {
@@ -1499,6 +1544,8 @@
     ],
     "endpoint": "{testbed}/kling/",
     "api_name": "/MotionControlSubmit",
+    "general_route": "/motion-transfer/kling",
+    "use_general_api": false,
     "file_types": {
       "image": [
         ".jpg",
@@ -1587,6 +1634,8 @@
     ],
     "endpoint": "{testbed}/video_effect/",
     "api_name": "/gen_t2v",
+    "general_route": "/omni-video/byteplus",
+    "use_general_api": false,
     "file_types": [],
     "validation": {},
     "folders": {
@@ -1642,6 +1691,8 @@
     ],
     "endpoint": "{testbed}/video_effect/",
     "api_name": "/gen_i2v",
+    "general_route": "/omni-video/byteplus",
+    "use_general_api": false,
     "file_types": [
       ".jpg",
       ".jpeg",
@@ -1707,6 +1758,8 @@
     ],
     "endpoint": "{testbed}/image_generation/",
     "api_name": "/i2i2v",
+    "general_route": "composite",
+    "use_general_api": false,
     "file_types": [
       ".jpg",
       ".jpeg",
@@ -1833,6 +1886,8 @@
     ],
     "endpoint": "{testbed}/video_effect/",
     "api_name": "/vedit",
+    "general_route": "/video-edit/alibaba-happyhorse",
+    "use_general_api": false,
     "file_types": {
       "image": [
         ".jpg",
@@ -1916,6 +1971,8 @@
     ],
     "endpoint": "{testbed}/google_veo/",
     "api_name": "/gemini_omni_async_submit",
+    "general_route": "/omni-video/google-gemini",
+    "use_general_api": true,
     "file_types": [],
     "validation": {},
     "folders": {
@@ -1953,6 +2010,8 @@
     ],
     "endpoint": "{testbed}/video_effect/",
     "api_name": "/wan_v3",
+    "general_route": "/omni-video/alibaba",
+    "use_general_api": true,
     "file_types": [],
     "validation": {},
     "folders": {
@@ -2010,6 +2069,8 @@
     ],
     "endpoint": "{testbed}/video_effect/",
     "api_name": "/wan_v3",
+    "general_route": "/omni-video/alibaba",
+    "use_general_api": false,
     "file_types": [
       ".jpg",
       ".jpeg",
@@ -2084,6 +2145,8 @@
     ],
     "endpoint": "{testbed}/video_effect/",
     "api_name": "/wan_v3",
+    "general_route": "/omni-video/alibaba",
+    "use_general_api": false,
     "file_types": {
       "video": [
         ".mp4",
@@ -2161,6 +2224,8 @@
     ],
     "endpoint": "{testbed}/video_effect/",
     "api_name": "/wan_v3",
+    "general_route": "/omni-video/alibaba",
+    "use_general_api": false,
     "file_types": [
       ".jpg",
       ".jpeg",
@@ -2239,6 +2304,8 @@
     ],
     "endpoint": "{testbed}/video_effect/",
     "api_name": "/wan_v3",
+    "general_route": "/omni-video/alibaba",
+    "use_general_api": false,
     "file_types": [
       ".jpg",
       ".jpeg",
@@ -2317,6 +2384,8 @@
     ],
     "endpoint": "{testbed}/kling/",
     "api_name": "/omniGenerate",
+    "general_route": "/omni-video/kling",
+    "use_general_api": false,
     "file_types": [
       ".jpg",
       ".jpeg",
@@ -2409,6 +2478,8 @@
     ],
     "endpoint": "{testbed}/yce/",
     "api_name": "/gen_ref_v2",
+    "general_route": "/reference-to-video/perfectcorp",
+    "use_general_api": false,
     "file_types": [
       ".jpg",
       ".jpeg",
@@ -2484,6 +2555,2301 @@
       "3:4",
       "21:9",
       "adaptive"
+    ]
+  },
+  "alibaba_image": {
+    "display_name": "Alibaba Image Generation",
+    "description": "Alibaba Image Generation via the general API (/image-generation/alibaba)",
+    "handler": "general",
+    "traits": [],
+    "endpoint": "{testbed}/home/",
+    "api_name": "/call_api",
+    "general_route": "/image-generation/alibaba",
+    "use_general_api": true,
+    "output": "image",
+    "media_fields": [
+      "image_urls"
+    ],
+    "folders": {
+      "output": "Generated_Output",
+      "metadata": "Metadata"
+    },
+    "rate_limit": 3,
+    "task_delay": 0,
+    "max_retries": 1,
+    "config_structure": "task_list",
+    "special_handling": "general_api",
+    "task_fields": [
+      "style_name",
+      "prompt",
+      "payload",
+      "generation_count"
+    ],
+    "no_report": true
+  },
+  "bfl_image": {
+    "display_name": "BFL Image Generation",
+    "description": "BFL Image Generation via the general API (/image-generation/bfl)",
+    "handler": "general",
+    "traits": [],
+    "endpoint": "{testbed}/home/",
+    "api_name": "/call_api",
+    "general_route": "/image-generation/bfl",
+    "use_general_api": true,
+    "output": "image",
+    "media_fields": [
+      "input_image"
+    ],
+    "folders": {
+      "output": "Generated_Output",
+      "metadata": "Metadata"
+    },
+    "rate_limit": 3,
+    "task_delay": 0,
+    "max_retries": 1,
+    "config_structure": "task_list",
+    "special_handling": "general_api",
+    "task_fields": [
+      "style_name",
+      "prompt",
+      "payload",
+      "generation_count"
+    ],
+    "no_report": true
+  },
+  "kling_image": {
+    "display_name": "Kling Image Generation",
+    "description": "Kling Image Generation via the general API (/image-generation/kling)",
+    "handler": "general",
+    "traits": [],
+    "endpoint": "{testbed}/home/",
+    "api_name": "/call_api",
+    "general_route": "/image-generation/kling",
+    "use_general_api": true,
+    "output": "image",
+    "media_fields": [],
+    "folders": {
+      "output": "Generated_Output",
+      "metadata": "Metadata"
+    },
+    "rate_limit": 3,
+    "task_delay": 0,
+    "max_retries": 1,
+    "config_structure": "task_list",
+    "special_handling": "general_api",
+    "task_fields": [
+      "style_name",
+      "prompt",
+      "payload",
+      "generation_count"
+    ],
+    "no_report": true
+  },
+  "vidu_ref_image": {
+    "display_name": "Vidu Reference to Image",
+    "description": "Vidu Reference to Image via the general API (/reference-to-image/vidu)",
+    "handler": "general",
+    "traits": [],
+    "endpoint": "{testbed}/home/",
+    "api_name": "/call_api",
+    "general_route": "/reference-to-image/vidu",
+    "use_general_api": true,
+    "output": "image",
+    "media_fields": [
+      "image_urls"
+    ],
+    "folders": {
+      "output": "Generated_Output",
+      "metadata": "Metadata"
+    },
+    "rate_limit": 3,
+    "task_delay": 0,
+    "max_retries": 1,
+    "config_structure": "task_list",
+    "special_handling": "general_api",
+    "task_fields": [
+      "style_name",
+      "prompt",
+      "payload",
+      "generation_count"
+    ],
+    "no_report": true
+  },
+  "kling_tryon": {
+    "display_name": "Kling Virtual Try-On",
+    "description": "Kling Virtual Try-On via the general API (/virtual-try-on/kling)",
+    "handler": "general",
+    "traits": [],
+    "endpoint": "{testbed}/home/",
+    "api_name": "/call_api",
+    "general_route": "/virtual-try-on/kling",
+    "use_general_api": true,
+    "output": "image",
+    "media_fields": [
+      "cloth_image_url",
+      "human_image_url"
+    ],
+    "folders": {
+      "output": "Generated_Output",
+      "metadata": "Metadata"
+    },
+    "rate_limit": 3,
+    "task_delay": 0,
+    "max_retries": 1,
+    "config_structure": "task_list",
+    "special_handling": "general_api",
+    "task_fields": [
+      "style_name",
+      "prompt",
+      "payload",
+      "generation_count"
+    ],
+    "no_report": true
+  },
+  "happyhorse_ttv": {
+    "display_name": "Alibaba HappyHorse Text to Video",
+    "description": "Alibaba HappyHorse Text to Video via the general API (/text-to-video/alibaba-happyhorse)",
+    "handler": "general",
+    "traits": [
+      "text_to_video",
+      "ttv_output_folder",
+      "video_media"
+    ],
+    "endpoint": "{testbed}/home/",
+    "api_name": "/call_api",
+    "general_route": "/text-to-video/alibaba-happyhorse",
+    "use_general_api": true,
+    "output": "video",
+    "media_fields": [],
+    "folders": {
+      "output": "Generated_Video",
+      "metadata": "Metadata"
+    },
+    "rate_limit": 3,
+    "task_delay": 0,
+    "max_retries": 1,
+    "config_structure": "task_list",
+    "special_handling": "general_api",
+    "task_fields": [
+      "style_name",
+      "prompt",
+      "payload",
+      "generation_count"
+    ]
+  },
+  "bfl_ttv": {
+    "display_name": "BFL Text to Video",
+    "description": "BFL Text to Video via the general API (/text-to-video/bfl)",
+    "handler": "general",
+    "traits": [
+      "text_to_video",
+      "ttv_output_folder",
+      "video_media"
+    ],
+    "endpoint": "{testbed}/home/",
+    "api_name": "/call_api",
+    "general_route": "/text-to-video/bfl",
+    "use_general_api": true,
+    "output": "video",
+    "media_fields": [],
+    "folders": {
+      "output": "Generated_Video",
+      "metadata": "Metadata"
+    },
+    "rate_limit": 3,
+    "task_delay": 0,
+    "max_retries": 1,
+    "config_structure": "task_list",
+    "special_handling": "general_api",
+    "task_fields": [
+      "style_name",
+      "prompt",
+      "payload",
+      "generation_count"
+    ]
+  },
+  "minimax_ttv": {
+    "display_name": "MiniMax Text to Video",
+    "description": "MiniMax Text to Video via the general API (/text-to-video/minimax)",
+    "handler": "general",
+    "traits": [
+      "text_to_video",
+      "ttv_output_folder",
+      "video_media"
+    ],
+    "endpoint": "{testbed}/home/",
+    "api_name": "/call_api",
+    "general_route": "/text-to-video/minimax",
+    "use_general_api": true,
+    "output": "video",
+    "media_fields": [],
+    "folders": {
+      "output": "Generated_Video",
+      "metadata": "Metadata"
+    },
+    "rate_limit": 3,
+    "task_delay": 0,
+    "max_retries": 1,
+    "config_structure": "task_list",
+    "special_handling": "general_api",
+    "task_fields": [
+      "style_name",
+      "prompt",
+      "payload",
+      "generation_count"
+    ]
+  },
+  "openai_ttv": {
+    "display_name": "OpenAI Text to Video",
+    "description": "OpenAI Text to Video via the general API (/text-to-video/openai)",
+    "handler": "general",
+    "traits": [
+      "text_to_video",
+      "ttv_output_folder",
+      "video_media"
+    ],
+    "endpoint": "{testbed}/home/",
+    "api_name": "/call_api",
+    "general_route": "/text-to-video/openai",
+    "use_general_api": true,
+    "output": "video",
+    "media_fields": [],
+    "folders": {
+      "output": "Generated_Video",
+      "metadata": "Metadata"
+    },
+    "rate_limit": 3,
+    "task_delay": 0,
+    "max_retries": 1,
+    "config_structure": "task_list",
+    "special_handling": "general_api",
+    "task_fields": [
+      "style_name",
+      "prompt",
+      "payload",
+      "generation_count"
+    ]
+  },
+  "perfectcorp_ttv": {
+    "display_name": "PerfectCorp Text to Video",
+    "description": "PerfectCorp Text to Video via the general API (/text-to-video/perfectcorp)",
+    "handler": "general",
+    "traits": [
+      "text_to_video",
+      "ttv_output_folder",
+      "video_media"
+    ],
+    "endpoint": "{testbed}/home/",
+    "api_name": "/call_api",
+    "general_route": "/text-to-video/perfectcorp",
+    "use_general_api": true,
+    "output": "video",
+    "media_fields": [],
+    "folders": {
+      "output": "Generated_Video",
+      "metadata": "Metadata"
+    },
+    "rate_limit": 3,
+    "task_delay": 0,
+    "max_retries": 1,
+    "config_structure": "task_list",
+    "special_handling": "general_api",
+    "task_fields": [
+      "style_name",
+      "prompt",
+      "payload",
+      "generation_count"
+    ]
+  },
+  "pika_ttv": {
+    "display_name": "Pika Text to Video",
+    "description": "Pika Text to Video via the general API (/text-to-video/pika)",
+    "handler": "general",
+    "traits": [
+      "text_to_video",
+      "ttv_output_folder",
+      "video_media"
+    ],
+    "endpoint": "{testbed}/home/",
+    "api_name": "/call_api",
+    "general_route": "/text-to-video/pika",
+    "use_general_api": true,
+    "output": "video",
+    "media_fields": [],
+    "folders": {
+      "output": "Generated_Video",
+      "metadata": "Metadata"
+    },
+    "rate_limit": 3,
+    "task_delay": 0,
+    "max_retries": 1,
+    "config_structure": "task_list",
+    "special_handling": "general_api",
+    "task_fields": [
+      "style_name",
+      "prompt",
+      "payload",
+      "generation_count"
+    ]
+  },
+  "vidu_ttv": {
+    "display_name": "Vidu Text to Video",
+    "description": "Vidu Text to Video via the general API (/text-to-video/vidu)",
+    "handler": "general",
+    "traits": [
+      "text_to_video",
+      "ttv_output_folder",
+      "video_media"
+    ],
+    "endpoint": "{testbed}/home/",
+    "api_name": "/call_api",
+    "general_route": "/text-to-video/vidu",
+    "use_general_api": true,
+    "output": "video",
+    "media_fields": [
+      "wm_url"
+    ],
+    "folders": {
+      "output": "Generated_Video",
+      "metadata": "Metadata"
+    },
+    "rate_limit": 3,
+    "task_delay": 0,
+    "max_retries": 1,
+    "config_structure": "task_list",
+    "special_handling": "general_api",
+    "task_fields": [
+      "style_name",
+      "prompt",
+      "payload",
+      "generation_count"
+    ]
+  },
+  "xai_ttv": {
+    "display_name": "xAI Text to Video",
+    "description": "xAI Text to Video via the general API (/text-to-video/xai)",
+    "handler": "general",
+    "traits": [
+      "text_to_video",
+      "ttv_output_folder",
+      "video_media"
+    ],
+    "endpoint": "{testbed}/home/",
+    "api_name": "/call_api",
+    "general_route": "/text-to-video/xai",
+    "use_general_api": true,
+    "output": "video",
+    "media_fields": [],
+    "folders": {
+      "output": "Generated_Video",
+      "metadata": "Metadata"
+    },
+    "rate_limit": 3,
+    "task_delay": 0,
+    "max_retries": 1,
+    "config_structure": "task_list",
+    "special_handling": "general_api",
+    "task_fields": [
+      "style_name",
+      "prompt",
+      "payload",
+      "generation_count"
+    ]
+  },
+  "happyhorse_i2v": {
+    "display_name": "Alibaba HappyHorse Image to Video",
+    "description": "Alibaba HappyHorse Image to Video via the general API (/image-to-video/alibaba-happyhorse)",
+    "handler": "general",
+    "traits": [
+      "text_to_video",
+      "ttv_output_folder",
+      "video_media"
+    ],
+    "endpoint": "{testbed}/home/",
+    "api_name": "/call_api",
+    "general_route": "/image-to-video/alibaba-happyhorse",
+    "use_general_api": true,
+    "output": "video",
+    "media_fields": [
+      "image_url"
+    ],
+    "folders": {
+      "output": "Generated_Video",
+      "metadata": "Metadata"
+    },
+    "rate_limit": 3,
+    "task_delay": 0,
+    "max_retries": 1,
+    "config_structure": "task_list",
+    "special_handling": "general_api",
+    "task_fields": [
+      "style_name",
+      "prompt",
+      "payload",
+      "generation_count"
+    ]
+  },
+  "bfl_i2v": {
+    "display_name": "BFL Image to Video",
+    "description": "BFL Image to Video via the general API (/image-to-video/bfl)",
+    "handler": "general",
+    "traits": [
+      "text_to_video",
+      "ttv_output_folder",
+      "video_media"
+    ],
+    "endpoint": "{testbed}/home/",
+    "api_name": "/call_api",
+    "general_route": "/image-to-video/bfl",
+    "use_general_api": true,
+    "output": "video",
+    "media_fields": [
+      "image_urls"
+    ],
+    "folders": {
+      "output": "Generated_Video",
+      "metadata": "Metadata"
+    },
+    "rate_limit": 3,
+    "task_delay": 0,
+    "max_retries": 1,
+    "config_structure": "task_list",
+    "special_handling": "general_api",
+    "task_fields": [
+      "style_name",
+      "prompt",
+      "payload",
+      "generation_count"
+    ]
+  },
+  "minimax_i2v": {
+    "display_name": "MiniMax Image to Video",
+    "description": "MiniMax Image to Video via the general API (/image-to-video/minimax)",
+    "handler": "general",
+    "traits": [
+      "text_to_video",
+      "ttv_output_folder",
+      "video_media"
+    ],
+    "endpoint": "{testbed}/home/",
+    "api_name": "/call_api",
+    "general_route": "/image-to-video/minimax",
+    "use_general_api": true,
+    "output": "video",
+    "media_fields": [
+      "image_url"
+    ],
+    "folders": {
+      "output": "Generated_Video",
+      "metadata": "Metadata"
+    },
+    "rate_limit": 3,
+    "task_delay": 0,
+    "max_retries": 1,
+    "config_structure": "task_list",
+    "special_handling": "general_api",
+    "task_fields": [
+      "style_name",
+      "prompt",
+      "payload",
+      "generation_count"
+    ]
+  },
+  "openai_i2v": {
+    "display_name": "OpenAI Image to Video",
+    "description": "OpenAI Image to Video via the general API (/image-to-video/openai)",
+    "handler": "general",
+    "traits": [
+      "text_to_video",
+      "ttv_output_folder",
+      "video_media"
+    ],
+    "endpoint": "{testbed}/home/",
+    "api_name": "/call_api",
+    "general_route": "/image-to-video/openai",
+    "use_general_api": true,
+    "output": "video",
+    "media_fields": [
+      "image_url"
+    ],
+    "folders": {
+      "output": "Generated_Video",
+      "metadata": "Metadata"
+    },
+    "rate_limit": 3,
+    "task_delay": 0,
+    "max_retries": 1,
+    "config_structure": "task_list",
+    "special_handling": "general_api",
+    "task_fields": [
+      "style_name",
+      "prompt",
+      "payload",
+      "generation_count"
+    ]
+  },
+  "perfectcorp_i2v": {
+    "display_name": "PerfectCorp Image to Video",
+    "description": "PerfectCorp Image to Video via the general API (/image-to-video/perfectcorp)",
+    "handler": "general",
+    "traits": [
+      "text_to_video",
+      "ttv_output_folder",
+      "video_media"
+    ],
+    "endpoint": "{testbed}/home/",
+    "api_name": "/call_api",
+    "general_route": "/image-to-video/perfectcorp",
+    "use_general_api": true,
+    "output": "video",
+    "media_fields": [
+      "image_url"
+    ],
+    "folders": {
+      "output": "Generated_Video",
+      "metadata": "Metadata"
+    },
+    "rate_limit": 3,
+    "task_delay": 0,
+    "max_retries": 1,
+    "config_structure": "task_list",
+    "special_handling": "general_api",
+    "task_fields": [
+      "style_name",
+      "prompt",
+      "payload",
+      "generation_count"
+    ]
+  },
+  "pika_i2v": {
+    "display_name": "Pika Image to Video",
+    "description": "Pika Image to Video via the general API (/image-to-video/pika)",
+    "handler": "general",
+    "traits": [
+      "text_to_video",
+      "ttv_output_folder",
+      "video_media"
+    ],
+    "endpoint": "{testbed}/home/",
+    "api_name": "/call_api",
+    "general_route": "/image-to-video/pika",
+    "use_general_api": true,
+    "output": "video",
+    "media_fields": [
+      "image_url"
+    ],
+    "folders": {
+      "output": "Generated_Video",
+      "metadata": "Metadata"
+    },
+    "rate_limit": 3,
+    "task_delay": 0,
+    "max_retries": 1,
+    "config_structure": "task_list",
+    "special_handling": "general_api",
+    "task_fields": [
+      "style_name",
+      "prompt",
+      "payload",
+      "generation_count"
+    ]
+  },
+  "runway_i2v": {
+    "display_name": "Runway Image to Video",
+    "description": "Runway Image to Video via the general API (/image-to-video/runway)",
+    "handler": "general",
+    "traits": [
+      "text_to_video",
+      "ttv_output_folder",
+      "video_media"
+    ],
+    "endpoint": "{testbed}/home/",
+    "api_name": "/call_api",
+    "general_route": "/image-to-video/runway",
+    "use_general_api": true,
+    "output": "video",
+    "media_fields": [
+      "end_image_url",
+      "first_image_url"
+    ],
+    "folders": {
+      "output": "Generated_Video",
+      "metadata": "Metadata"
+    },
+    "rate_limit": 3,
+    "task_delay": 0,
+    "max_retries": 1,
+    "config_structure": "task_list",
+    "special_handling": "general_api",
+    "task_fields": [
+      "style_name",
+      "prompt",
+      "payload",
+      "generation_count"
+    ]
+  },
+  "xai_i2v": {
+    "display_name": "xAI Image to Video",
+    "description": "xAI Image to Video via the general API (/image-to-video/xai)",
+    "handler": "general",
+    "traits": [
+      "text_to_video",
+      "ttv_output_folder",
+      "video_media"
+    ],
+    "endpoint": "{testbed}/home/",
+    "api_name": "/call_api",
+    "general_route": "/image-to-video/xai",
+    "use_general_api": true,
+    "output": "video",
+    "media_fields": [
+      "image_url"
+    ],
+    "folders": {
+      "output": "Generated_Video",
+      "metadata": "Metadata"
+    },
+    "rate_limit": 3,
+    "task_delay": 0,
+    "max_retries": 1,
+    "config_structure": "task_list",
+    "special_handling": "general_api",
+    "task_fields": [
+      "style_name",
+      "prompt",
+      "payload",
+      "generation_count"
+    ]
+  },
+  "perfectcorp_startend": {
+    "display_name": "PerfectCorp Start/End to Video",
+    "description": "PerfectCorp Start/End to Video via the general API (/start-end-to-video/perfectcorp)",
+    "handler": "general",
+    "traits": [
+      "text_to_video",
+      "ttv_output_folder",
+      "video_media"
+    ],
+    "endpoint": "{testbed}/home/",
+    "api_name": "/call_api",
+    "general_route": "/start-end-to-video/perfectcorp",
+    "use_general_api": true,
+    "output": "video",
+    "media_fields": [
+      "image_url",
+      "tail_url"
+    ],
+    "folders": {
+      "output": "Generated_Video",
+      "metadata": "Metadata"
+    },
+    "rate_limit": 3,
+    "task_delay": 0,
+    "max_retries": 1,
+    "config_structure": "task_list",
+    "special_handling": "general_api",
+    "task_fields": [
+      "style_name",
+      "prompt",
+      "payload",
+      "generation_count"
+    ]
+  },
+  "pixverse_startend": {
+    "display_name": "PixVerse Start/End to Video",
+    "description": "PixVerse Start/End to Video via the general API (/start-end-to-video/pixverse)",
+    "handler": "general",
+    "traits": [
+      "text_to_video",
+      "ttv_output_folder",
+      "video_media"
+    ],
+    "endpoint": "{testbed}/home/",
+    "api_name": "/call_api",
+    "general_route": "/start-end-to-video/pixverse",
+    "use_general_api": true,
+    "output": "video",
+    "media_fields": [
+      "first_frame_url",
+      "last_frame_url"
+    ],
+    "folders": {
+      "output": "Generated_Video",
+      "metadata": "Metadata"
+    },
+    "rate_limit": 3,
+    "task_delay": 0,
+    "max_retries": 1,
+    "config_structure": "task_list",
+    "special_handling": "general_api",
+    "task_fields": [
+      "style_name",
+      "prompt",
+      "payload",
+      "generation_count"
+    ]
+  },
+  "vidu_startend": {
+    "display_name": "Vidu Start/End to Video",
+    "description": "Vidu Start/End to Video via the general API (/start-end-to-video/vidu)",
+    "handler": "general",
+    "traits": [
+      "text_to_video",
+      "ttv_output_folder",
+      "video_media"
+    ],
+    "endpoint": "{testbed}/home/",
+    "api_name": "/call_api",
+    "general_route": "/start-end-to-video/vidu",
+    "use_general_api": true,
+    "output": "video",
+    "media_fields": [
+      "first_image_url",
+      "last_image_url"
+    ],
+    "folders": {
+      "output": "Generated_Video",
+      "metadata": "Metadata"
+    },
+    "rate_limit": 3,
+    "task_delay": 0,
+    "max_retries": 1,
+    "config_structure": "task_list",
+    "special_handling": "general_api",
+    "task_fields": [
+      "style_name",
+      "prompt",
+      "payload",
+      "generation_count"
+    ]
+  },
+  "happyhorse_reference": {
+    "display_name": "Alibaba HappyHorse Reference to Video",
+    "description": "Alibaba HappyHorse Reference to Video via the general API (/reference-to-video/alibaba-happyhorse)",
+    "handler": "general",
+    "traits": [
+      "text_to_video",
+      "ttv_output_folder",
+      "video_media"
+    ],
+    "endpoint": "{testbed}/home/",
+    "api_name": "/call_api",
+    "general_route": "/reference-to-video/alibaba-happyhorse",
+    "use_general_api": true,
+    "output": "video",
+    "media_fields": [
+      "reference_image_urls"
+    ],
+    "folders": {
+      "output": "Generated_Video",
+      "metadata": "Metadata"
+    },
+    "rate_limit": 3,
+    "task_delay": 0,
+    "max_retries": 1,
+    "config_structure": "task_list",
+    "special_handling": "general_api",
+    "task_fields": [
+      "style_name",
+      "prompt",
+      "payload",
+      "generation_count"
+    ]
+  },
+  "minimax_reference": {
+    "display_name": "MiniMax Reference to Video",
+    "description": "MiniMax Reference to Video via the general API (/reference-to-video/minimax)",
+    "handler": "general",
+    "traits": [
+      "text_to_video",
+      "ttv_output_folder",
+      "video_media"
+    ],
+    "endpoint": "{testbed}/home/",
+    "api_name": "/call_api",
+    "general_route": "/reference-to-video/minimax",
+    "use_general_api": true,
+    "output": "video",
+    "media_fields": [
+      "subject_image_url"
+    ],
+    "folders": {
+      "output": "Generated_Video",
+      "metadata": "Metadata"
+    },
+    "rate_limit": 3,
+    "task_delay": 0,
+    "max_retries": 1,
+    "config_structure": "task_list",
+    "special_handling": "general_api",
+    "task_fields": [
+      "style_name",
+      "prompt",
+      "payload",
+      "generation_count"
+    ]
+  },
+  "pixverse_reference": {
+    "display_name": "PixVerse Reference to Video",
+    "description": "PixVerse Reference to Video via the general API (/reference-to-video/pixverse)",
+    "handler": "general",
+    "traits": [
+      "text_to_video",
+      "ttv_output_folder",
+      "video_media"
+    ],
+    "endpoint": "{testbed}/home/",
+    "api_name": "/call_api",
+    "general_route": "/reference-to-video/pixverse",
+    "use_general_api": true,
+    "output": "video",
+    "media_fields": [],
+    "folders": {
+      "output": "Generated_Video",
+      "metadata": "Metadata"
+    },
+    "rate_limit": 3,
+    "task_delay": 0,
+    "max_retries": 1,
+    "config_structure": "task_list",
+    "special_handling": "general_api",
+    "task_fields": [
+      "style_name",
+      "prompt",
+      "payload",
+      "generation_count"
+    ]
+  },
+  "xai_reference": {
+    "display_name": "xAI Reference to Video",
+    "description": "xAI Reference to Video via the general API (/reference-to-video/xai)",
+    "handler": "general",
+    "traits": [
+      "text_to_video",
+      "ttv_output_folder",
+      "video_media"
+    ],
+    "endpoint": "{testbed}/home/",
+    "api_name": "/call_api",
+    "general_route": "/reference-to-video/xai",
+    "use_general_api": true,
+    "output": "video",
+    "media_fields": [
+      "reference_image_urls"
+    ],
+    "folders": {
+      "output": "Generated_Video",
+      "metadata": "Metadata"
+    },
+    "rate_limit": 3,
+    "task_delay": 0,
+    "max_retries": 1,
+    "config_structure": "task_list",
+    "special_handling": "general_api",
+    "task_fields": [
+      "style_name",
+      "prompt",
+      "payload",
+      "generation_count"
+    ]
+  },
+  "bfl_extend": {
+    "display_name": "BFL Video Extend",
+    "description": "BFL Video Extend via the general API (/video-extend/bfl)",
+    "handler": "general",
+    "traits": [
+      "text_to_video",
+      "ttv_output_folder",
+      "video_media"
+    ],
+    "endpoint": "{testbed}/home/",
+    "api_name": "/call_api",
+    "general_route": "/video-extend/bfl",
+    "use_general_api": true,
+    "output": "video",
+    "media_fields": [
+      "video_url"
+    ],
+    "folders": {
+      "output": "Generated_Video",
+      "metadata": "Metadata"
+    },
+    "rate_limit": 3,
+    "task_delay": 0,
+    "max_retries": 1,
+    "config_structure": "task_list",
+    "special_handling": "general_api",
+    "task_fields": [
+      "style_name",
+      "prompt",
+      "payload",
+      "generation_count"
+    ]
+  },
+  "kling_extend": {
+    "display_name": "Kling Video Extend",
+    "description": "Kling Video Extend via the general API (/video-extend/kling)",
+    "handler": "general",
+    "traits": [
+      "text_to_video",
+      "ttv_output_folder",
+      "video_media"
+    ],
+    "endpoint": "{testbed}/home/",
+    "api_name": "/call_api",
+    "general_route": "/video-extend/kling",
+    "use_general_api": true,
+    "output": "video",
+    "media_fields": [],
+    "folders": {
+      "output": "Generated_Video",
+      "metadata": "Metadata"
+    },
+    "rate_limit": 3,
+    "task_delay": 0,
+    "max_retries": 1,
+    "config_structure": "task_list",
+    "special_handling": "general_api",
+    "task_fields": [
+      "style_name",
+      "prompt",
+      "payload",
+      "generation_count"
+    ]
+  },
+  "pixverse_extend": {
+    "display_name": "PixVerse Video Extend",
+    "description": "PixVerse Video Extend via the general API (/video-extend/pixverse)",
+    "handler": "general",
+    "traits": [
+      "text_to_video",
+      "ttv_output_folder",
+      "video_media"
+    ],
+    "endpoint": "{testbed}/home/",
+    "api_name": "/call_api",
+    "general_route": "/video-extend/pixverse",
+    "use_general_api": true,
+    "output": "video",
+    "media_fields": [
+      "video_url"
+    ],
+    "folders": {
+      "output": "Generated_Video",
+      "metadata": "Metadata"
+    },
+    "rate_limit": 3,
+    "task_delay": 0,
+    "max_retries": 1,
+    "config_structure": "task_list",
+    "special_handling": "general_api",
+    "task_fields": [
+      "style_name",
+      "prompt",
+      "payload",
+      "generation_count"
+    ]
+  },
+  "pixverse_swap_mask": {
+    "display_name": "PixVerse Video Edit Swap Mask",
+    "description": "PixVerse Video Edit Swap Mask via the general API (/swap-mask/pixverse)",
+    "handler": "general",
+    "traits": [],
+    "endpoint": "{testbed}/home/",
+    "api_name": "/call_api",
+    "general_route": "/swap-mask/pixverse",
+    "use_general_api": true,
+    "output": "json",
+    "media_fields": [
+      "video_url"
+    ],
+    "folders": {
+      "output": "Generated_Output",
+      "metadata": "Metadata"
+    },
+    "rate_limit": 3,
+    "task_delay": 0,
+    "max_retries": 1,
+    "config_structure": "task_list",
+    "special_handling": "general_api",
+    "task_fields": [
+      "style_name",
+      "prompt",
+      "payload",
+      "generation_count"
+    ],
+    "no_report": true
+  },
+  "bfl_vedit": {
+    "display_name": "BFL Video Edit",
+    "description": "BFL Video Edit via the general API (/video-edit/bfl)",
+    "handler": "general",
+    "traits": [
+      "text_to_video",
+      "ttv_output_folder",
+      "video_media"
+    ],
+    "endpoint": "{testbed}/home/",
+    "api_name": "/call_api",
+    "general_route": "/video-edit/bfl",
+    "use_general_api": true,
+    "output": "video",
+    "media_fields": [
+      "video_url"
+    ],
+    "folders": {
+      "output": "Generated_Video",
+      "metadata": "Metadata"
+    },
+    "rate_limit": 3,
+    "task_delay": 0,
+    "max_retries": 1,
+    "config_structure": "task_list",
+    "special_handling": "general_api",
+    "task_fields": [
+      "style_name",
+      "prompt",
+      "payload",
+      "generation_count"
+    ]
+  },
+  "openai_vedit": {
+    "display_name": "OpenAI Video Edit",
+    "description": "OpenAI Video Edit via the general API (/video-edit/openai)",
+    "handler": "general",
+    "traits": [
+      "text_to_video",
+      "ttv_output_folder",
+      "video_media"
+    ],
+    "endpoint": "{testbed}/home/",
+    "api_name": "/call_api",
+    "general_route": "/video-edit/openai",
+    "use_general_api": true,
+    "output": "video",
+    "media_fields": [],
+    "folders": {
+      "output": "Generated_Video",
+      "metadata": "Metadata"
+    },
+    "rate_limit": 3,
+    "task_delay": 0,
+    "max_retries": 1,
+    "config_structure": "task_list",
+    "special_handling": "general_api",
+    "task_fields": [
+      "style_name",
+      "prompt",
+      "payload",
+      "generation_count"
+    ]
+  },
+  "pixverse_vedit": {
+    "display_name": "PixVerse Video Edit",
+    "description": "PixVerse Video Edit via the general API (/video-edit/pixverse)",
+    "handler": "general",
+    "traits": [
+      "text_to_video",
+      "ttv_output_folder",
+      "video_media"
+    ],
+    "endpoint": "{testbed}/home/",
+    "api_name": "/call_api",
+    "general_route": "/video-edit/pixverse",
+    "use_general_api": true,
+    "output": "video",
+    "media_fields": [
+      "image_urls",
+      "mask_urls",
+      "video_url"
+    ],
+    "folders": {
+      "output": "Generated_Video",
+      "metadata": "Metadata"
+    },
+    "rate_limit": 3,
+    "task_delay": 0,
+    "max_retries": 1,
+    "config_structure": "task_list",
+    "special_handling": "general_api",
+    "task_fields": [
+      "style_name",
+      "prompt",
+      "payload",
+      "generation_count"
+    ]
+  },
+  "runway_vedit": {
+    "display_name": "Runway Video Edit",
+    "description": "Runway Video Edit via the general API (/video-edit/runway)",
+    "handler": "general",
+    "traits": [
+      "text_to_video",
+      "ttv_output_folder",
+      "video_media"
+    ],
+    "endpoint": "{testbed}/home/",
+    "api_name": "/call_api",
+    "general_route": "/video-edit/runway",
+    "use_general_api": true,
+    "output": "video",
+    "media_fields": [
+      "reference_image_url",
+      "video_url"
+    ],
+    "folders": {
+      "output": "Generated_Video",
+      "metadata": "Metadata"
+    },
+    "rate_limit": 3,
+    "task_delay": 0,
+    "max_retries": 1,
+    "config_structure": "task_list",
+    "special_handling": "general_api",
+    "task_fields": [
+      "style_name",
+      "prompt",
+      "payload",
+      "generation_count"
+    ]
+  },
+  "kling_identify_face": {
+    "display_name": "Kling Lip Sync Identify Face",
+    "description": "Kling Lip Sync Identify Face via the general API (/identify-face/kling)",
+    "handler": "general",
+    "traits": [],
+    "endpoint": "{testbed}/home/",
+    "api_name": "/call_api",
+    "general_route": "/identify-face/kling",
+    "use_general_api": true,
+    "output": "json",
+    "media_fields": [
+      "video_url"
+    ],
+    "folders": {
+      "output": "Generated_Output",
+      "metadata": "Metadata"
+    },
+    "rate_limit": 3,
+    "task_delay": 0,
+    "max_retries": 1,
+    "config_structure": "task_list",
+    "special_handling": "general_api",
+    "task_fields": [
+      "style_name",
+      "prompt",
+      "payload",
+      "generation_count"
+    ],
+    "no_report": true
+  },
+  "kling_lipsync": {
+    "display_name": "Kling Lip Sync",
+    "description": "Kling Lip Sync via the general API (/lip-sync/kling)",
+    "handler": "general",
+    "traits": [
+      "text_to_video",
+      "ttv_output_folder",
+      "video_media"
+    ],
+    "endpoint": "{testbed}/home/",
+    "api_name": "/call_api",
+    "general_route": "/lip-sync/kling",
+    "use_general_api": true,
+    "output": "video",
+    "media_fields": [
+      "audio_url"
+    ],
+    "folders": {
+      "output": "Generated_Video",
+      "metadata": "Metadata"
+    },
+    "rate_limit": 3,
+    "task_delay": 0,
+    "max_retries": 1,
+    "config_structure": "task_list",
+    "special_handling": "general_api",
+    "task_fields": [
+      "style_name",
+      "prompt",
+      "payload",
+      "generation_count"
+    ]
+  },
+  "byteplus_enhance": {
+    "display_name": "BytePlus Video Enhance",
+    "description": "BytePlus Video Enhance via the general API (/video-enhance/byteplus)",
+    "handler": "general",
+    "traits": [
+      "text_to_video",
+      "ttv_output_folder",
+      "video_media"
+    ],
+    "endpoint": "{testbed}/home/",
+    "api_name": "/call_api",
+    "general_route": "/video-enhance/byteplus",
+    "use_general_api": true,
+    "output": "video",
+    "media_fields": [
+      "video_url"
+    ],
+    "folders": {
+      "output": "Generated_Video",
+      "metadata": "Metadata"
+    },
+    "rate_limit": 3,
+    "task_delay": 0,
+    "max_retries": 1,
+    "config_structure": "task_list",
+    "special_handling": "general_api",
+    "task_fields": [
+      "style_name",
+      "prompt",
+      "payload",
+      "generation_count"
+    ]
+  },
+  "pika_effect": {
+    "display_name": "Pika Video Effect",
+    "description": "Pika Video Effect via the general API (/video-effect/pika)",
+    "handler": "general",
+    "traits": [
+      "text_to_video",
+      "ttv_output_folder",
+      "video_media"
+    ],
+    "endpoint": "{testbed}/home/",
+    "api_name": "/call_api",
+    "general_route": "/video-effect/pika",
+    "use_general_api": true,
+    "output": "video",
+    "media_fields": [
+      "image_url"
+    ],
+    "folders": {
+      "output": "Generated_Video",
+      "metadata": "Metadata"
+    },
+    "rate_limit": 3,
+    "task_delay": 0,
+    "max_retries": 1,
+    "config_structure": "task_list",
+    "special_handling": "general_api",
+    "task_fields": [
+      "style_name",
+      "prompt",
+      "payload",
+      "generation_count"
+    ]
+  },
+  "vidu_ad_video": {
+    "display_name": "Vidu Ad Video",
+    "description": "Vidu Ad Video via the general API (/ad-video/vidu)",
+    "handler": "general",
+    "traits": [
+      "text_to_video",
+      "ttv_output_folder",
+      "video_media"
+    ],
+    "endpoint": "{testbed}/home/",
+    "api_name": "/call_api",
+    "general_route": "/ad-video/vidu",
+    "use_general_api": true,
+    "output": "video",
+    "media_fields": [
+      "image_urls"
+    ],
+    "folders": {
+      "output": "Generated_Video",
+      "metadata": "Metadata"
+    },
+    "rate_limit": 3,
+    "task_delay": 0,
+    "max_retries": 1,
+    "config_structure": "task_list",
+    "special_handling": "general_api",
+    "task_fields": [
+      "style_name",
+      "prompt",
+      "payload",
+      "generation_count"
+    ]
+  },
+  "minimax_omni": {
+    "display_name": "MiniMax Omni Video",
+    "description": "MiniMax Omni Video via the general API (/omni-video/minimax)",
+    "handler": "general",
+    "traits": [
+      "text_to_video",
+      "ttv_output_folder",
+      "video_media"
+    ],
+    "endpoint": "{testbed}/home/",
+    "api_name": "/call_api",
+    "general_route": "/omni-video/minimax",
+    "use_general_api": true,
+    "output": "video",
+    "media_fields": [],
+    "folders": {
+      "output": "Generated_Video",
+      "metadata": "Metadata"
+    },
+    "rate_limit": 3,
+    "task_delay": 0,
+    "max_retries": 1,
+    "config_structure": "task_list",
+    "special_handling": "general_api",
+    "task_fields": [
+      "style_name",
+      "prompt",
+      "payload",
+      "generation_count"
+    ]
+  },
+  "elevenlabs_tts": {
+    "display_name": "ElevenLabs Text to Speech",
+    "description": "ElevenLabs Text to Speech via the general API (/text-to-speech/elevenlabs)",
+    "handler": "general",
+    "traits": [],
+    "endpoint": "{testbed}/home/",
+    "api_name": "/call_api",
+    "general_route": "/text-to-speech/elevenlabs",
+    "use_general_api": true,
+    "output": "audio",
+    "media_fields": [],
+    "folders": {
+      "output": "Generated_Output",
+      "metadata": "Metadata"
+    },
+    "rate_limit": 3,
+    "task_delay": 0,
+    "max_retries": 1,
+    "config_structure": "task_list",
+    "special_handling": "general_api",
+    "task_fields": [
+      "style_name",
+      "prompt",
+      "payload",
+      "generation_count"
+    ],
+    "no_report": true
+  },
+  "google_cloud_tts": {
+    "display_name": "Google Cloud Text to Speech",
+    "description": "Google Cloud Text to Speech via the general API (/text-to-speech/google-cloud)",
+    "handler": "general",
+    "traits": [],
+    "endpoint": "{testbed}/home/",
+    "api_name": "/call_api",
+    "general_route": "/text-to-speech/google-cloud",
+    "use_general_api": true,
+    "output": "audio",
+    "media_fields": [],
+    "folders": {
+      "output": "Generated_Output",
+      "metadata": "Metadata"
+    },
+    "rate_limit": 3,
+    "task_delay": 0,
+    "max_retries": 1,
+    "config_structure": "task_list",
+    "special_handling": "general_api",
+    "task_fields": [
+      "style_name",
+      "prompt",
+      "payload",
+      "generation_count"
+    ],
+    "no_report": true
+  },
+  "gemini_tts": {
+    "display_name": "Google Gemini Text to Speech",
+    "description": "Google Gemini Text to Speech via the general API (/text-to-speech/google-gemini)",
+    "handler": "general",
+    "traits": [],
+    "endpoint": "{testbed}/home/",
+    "api_name": "/call_api",
+    "general_route": "/text-to-speech/google-gemini",
+    "use_general_api": true,
+    "output": "audio",
+    "media_fields": [
+      "clone_audio_url",
+      "consent_audio_url"
+    ],
+    "folders": {
+      "output": "Generated_Output",
+      "metadata": "Metadata"
+    },
+    "rate_limit": 3,
+    "task_delay": 0,
+    "max_retries": 1,
+    "config_structure": "task_list",
+    "special_handling": "general_api",
+    "task_fields": [
+      "style_name",
+      "prompt",
+      "payload",
+      "generation_count"
+    ],
+    "no_report": true
+  },
+  "minimax_tts": {
+    "display_name": "MiniMax Text to Speech",
+    "description": "MiniMax Text to Speech via the general API (/text-to-speech/minimax)",
+    "handler": "general",
+    "traits": [],
+    "endpoint": "{testbed}/home/",
+    "api_name": "/call_api",
+    "general_route": "/text-to-speech/minimax",
+    "use_general_api": true,
+    "output": "audio",
+    "media_fields": [],
+    "folders": {
+      "output": "Generated_Output",
+      "metadata": "Metadata"
+    },
+    "rate_limit": 3,
+    "task_delay": 0,
+    "max_retries": 1,
+    "config_structure": "task_list",
+    "special_handling": "general_api",
+    "task_fields": [
+      "style_name",
+      "prompt",
+      "payload",
+      "generation_count"
+    ],
+    "no_report": true
+  },
+  "elevenlabs_stt": {
+    "display_name": "ElevenLabs Speech to Text",
+    "description": "ElevenLabs Speech to Text via the general API (/speech-to-text/elevenlabs)",
+    "handler": "general",
+    "traits": [],
+    "endpoint": "{testbed}/home/",
+    "api_name": "/call_api",
+    "general_route": "/speech-to-text/elevenlabs",
+    "use_general_api": true,
+    "output": "json",
+    "media_fields": [
+      "audio_url"
+    ],
+    "folders": {
+      "output": "Generated_Output",
+      "metadata": "Metadata"
+    },
+    "rate_limit": 3,
+    "task_delay": 0,
+    "max_retries": 1,
+    "config_structure": "task_list",
+    "special_handling": "general_api",
+    "task_fields": [
+      "style_name",
+      "prompt",
+      "payload",
+      "generation_count"
+    ],
+    "no_report": true
+  },
+  "google_stt": {
+    "display_name": "Google Speech to Text",
+    "description": "Google Speech to Text via the general API (/speech-to-text/google)",
+    "handler": "general",
+    "traits": [],
+    "endpoint": "{testbed}/home/",
+    "api_name": "/call_api",
+    "general_route": "/speech-to-text/google",
+    "use_general_api": true,
+    "output": "json",
+    "media_fields": [
+      "audio_url"
+    ],
+    "folders": {
+      "output": "Generated_Output",
+      "metadata": "Metadata"
+    },
+    "rate_limit": 3,
+    "task_delay": 0,
+    "max_retries": 1,
+    "config_structure": "task_list",
+    "special_handling": "general_api",
+    "task_fields": [
+      "style_name",
+      "prompt",
+      "payload",
+      "generation_count"
+    ],
+    "no_report": true
+  },
+  "azure_stt": {
+    "display_name": "Microsoft Azure Speech to Text",
+    "description": "Microsoft Azure Speech to Text via the general API (/speech-to-text/microsoft-azure)",
+    "handler": "general",
+    "traits": [],
+    "endpoint": "{testbed}/home/",
+    "api_name": "/call_api",
+    "general_route": "/speech-to-text/microsoft-azure",
+    "use_general_api": true,
+    "output": "json",
+    "media_fields": [
+      "audio_url"
+    ],
+    "folders": {
+      "output": "Generated_Output",
+      "metadata": "Metadata"
+    },
+    "rate_limit": 3,
+    "task_delay": 0,
+    "max_retries": 1,
+    "config_structure": "task_list",
+    "special_handling": "general_api",
+    "task_fields": [
+      "style_name",
+      "prompt",
+      "payload",
+      "generation_count"
+    ],
+    "no_report": true
+  },
+  "mai_stt": {
+    "display_name": "Microsoft MAI Speech to Text",
+    "description": "Microsoft MAI Speech to Text via the general API (/speech-to-text/microsoft-mai)",
+    "handler": "general",
+    "traits": [],
+    "endpoint": "{testbed}/home/",
+    "api_name": "/call_api",
+    "general_route": "/speech-to-text/microsoft-mai",
+    "use_general_api": true,
+    "output": "json",
+    "media_fields": [
+      "audio_url"
+    ],
+    "folders": {
+      "output": "Generated_Output",
+      "metadata": "Metadata"
+    },
+    "rate_limit": 3,
+    "task_delay": 0,
+    "max_retries": 1,
+    "config_structure": "task_list",
+    "special_handling": "general_api",
+    "task_fields": [
+      "style_name",
+      "prompt",
+      "payload",
+      "generation_count"
+    ],
+    "no_report": true
+  },
+  "elevenlabs_sound": {
+    "display_name": "ElevenLabs Text to Sound",
+    "description": "ElevenLabs Text to Sound via the general API (/text-to-sound/elevenlabs)",
+    "handler": "general",
+    "traits": [],
+    "endpoint": "{testbed}/home/",
+    "api_name": "/call_api",
+    "general_route": "/text-to-sound/elevenlabs",
+    "use_general_api": true,
+    "output": "audio",
+    "media_fields": [],
+    "folders": {
+      "output": "Generated_Output",
+      "metadata": "Metadata"
+    },
+    "rate_limit": 3,
+    "task_delay": 0,
+    "max_retries": 1,
+    "config_structure": "task_list",
+    "special_handling": "general_api",
+    "task_fields": [
+      "style_name",
+      "prompt",
+      "payload",
+      "generation_count"
+    ],
+    "no_report": true
+  },
+  "google_music": {
+    "display_name": "Google Music Generation",
+    "description": "Google Music Generation via the general API (/music-generation/google)",
+    "handler": "general",
+    "traits": [],
+    "endpoint": "{testbed}/home/",
+    "api_name": "/call_api",
+    "general_route": "/music-generation/google",
+    "use_general_api": true,
+    "output": "audio",
+    "media_fields": [
+      "image_urls"
+    ],
+    "folders": {
+      "output": "Generated_Output",
+      "metadata": "Metadata"
+    },
+    "rate_limit": 3,
+    "task_delay": 0,
+    "max_retries": 1,
+    "config_structure": "task_list",
+    "special_handling": "general_api",
+    "task_fields": [
+      "style_name",
+      "prompt",
+      "payload",
+      "generation_count"
+    ],
+    "no_report": true
+  },
+  "elevenlabs_dubbing": {
+    "display_name": "ElevenLabs Dubbing",
+    "description": "ElevenLabs Dubbing via the general API (/dubbing/elevenlabs)",
+    "handler": "general",
+    "traits": [],
+    "endpoint": "{testbed}/home/",
+    "api_name": "/call_api",
+    "general_route": "/dubbing/elevenlabs",
+    "use_general_api": true,
+    "output": "audio",
+    "media_fields": [
+      "source_url"
+    ],
+    "folders": {
+      "output": "Generated_Output",
+      "metadata": "Metadata"
+    },
+    "rate_limit": 3,
+    "task_delay": 0,
+    "max_retries": 1,
+    "config_structure": "task_list",
+    "special_handling": "general_api",
+    "task_fields": [
+      "style_name",
+      "prompt",
+      "payload",
+      "generation_count"
+    ],
+    "no_report": true
+  },
+  "heygen_dubbing": {
+    "display_name": "HeyGen Dubbing",
+    "description": "HeyGen Dubbing via the general API (/dubbing/heygen)",
+    "handler": "general",
+    "traits": [],
+    "endpoint": "{testbed}/home/",
+    "api_name": "/call_api",
+    "general_route": "/dubbing/heygen",
+    "use_general_api": true,
+    "output": "audio",
+    "media_fields": [
+      "video_url"
+    ],
+    "folders": {
+      "output": "Generated_Output",
+      "metadata": "Metadata"
+    },
+    "rate_limit": 3,
+    "task_delay": 0,
+    "max_retries": 1,
+    "config_structure": "task_list",
+    "special_handling": "general_api",
+    "task_fields": [
+      "style_name",
+      "prompt",
+      "payload",
+      "generation_count"
+    ],
+    "no_report": true
+  },
+  "elevenlabs_voice_clone": {
+    "display_name": "ElevenLabs Voices Clone",
+    "description": "ElevenLabs Voices Clone via the general API (/voices/clone/elevenlabs)",
+    "handler": "general",
+    "traits": [],
+    "endpoint": "{testbed}/home/",
+    "api_name": "/call_api",
+    "general_route": "/voices/clone/elevenlabs",
+    "use_general_api": true,
+    "output": "json",
+    "media_fields": [
+      "audio_urls"
+    ],
+    "folders": {
+      "output": "Generated_Output",
+      "metadata": "Metadata"
+    },
+    "rate_limit": 3,
+    "task_delay": 0,
+    "max_retries": 1,
+    "config_structure": "task_list",
+    "special_handling": "general_api",
+    "task_fields": [
+      "style_name",
+      "prompt",
+      "payload",
+      "generation_count"
+    ],
+    "no_report": true
+  },
+  "minimax_voice_clone": {
+    "display_name": "MiniMax Voices Clone",
+    "description": "MiniMax Voices Clone via the general API (/voices/clone/minimax)",
+    "handler": "general",
+    "traits": [],
+    "endpoint": "{testbed}/home/",
+    "api_name": "/call_api",
+    "general_route": "/voices/clone/minimax",
+    "use_general_api": true,
+    "output": "json",
+    "media_fields": [
+      "audio_url"
+    ],
+    "folders": {
+      "output": "Generated_Output",
+      "metadata": "Metadata"
+    },
+    "rate_limit": 3,
+    "task_delay": 0,
+    "max_retries": 1,
+    "config_structure": "task_list",
+    "special_handling": "general_api",
+    "task_fields": [
+      "style_name",
+      "prompt",
+      "payload",
+      "generation_count"
+    ],
+    "no_report": true
+  },
+  "elevenlabs_voice_delete": {
+    "display_name": "ElevenLabs Voices Delete",
+    "description": "ElevenLabs Voices Delete via the general API (/voices/delete/elevenlabs)",
+    "handler": "general",
+    "traits": [],
+    "endpoint": "{testbed}/home/",
+    "api_name": "/call_api",
+    "general_route": "/voices/delete/elevenlabs",
+    "use_general_api": true,
+    "output": "json",
+    "media_fields": [],
+    "folders": {
+      "output": "Generated_Output",
+      "metadata": "Metadata"
+    },
+    "rate_limit": 3,
+    "task_delay": 0,
+    "max_retries": 1,
+    "config_structure": "task_list",
+    "special_handling": "general_api",
+    "task_fields": [
+      "style_name",
+      "prompt",
+      "payload",
+      "generation_count"
+    ],
+    "no_report": true
+  },
+  "google_voices": {
+    "display_name": "Google Voices List",
+    "description": "Google Voices List via the general API (/voices/list/google)",
+    "handler": "general",
+    "traits": [],
+    "endpoint": "{testbed}/home/",
+    "api_name": "/call_api",
+    "general_route": "/voices/list/google",
+    "use_general_api": true,
+    "output": "json",
+    "media_fields": [],
+    "folders": {
+      "output": "Generated_Output",
+      "metadata": "Metadata"
+    },
+    "rate_limit": 3,
+    "task_delay": 0,
+    "max_retries": 1,
+    "config_structure": "task_list",
+    "special_handling": "general_api",
+    "task_fields": [
+      "style_name",
+      "prompt",
+      "payload",
+      "generation_count"
+    ],
+    "no_report": true
+  },
+  "minimax_voices": {
+    "display_name": "MiniMax Voices List",
+    "description": "MiniMax Voices List via the general API (/voices/list/minimax)",
+    "handler": "general",
+    "traits": [],
+    "endpoint": "{testbed}/home/",
+    "api_name": "/call_api",
+    "general_route": "/voices/list/minimax",
+    "use_general_api": true,
+    "output": "json",
+    "media_fields": [],
+    "folders": {
+      "output": "Generated_Output",
+      "metadata": "Metadata"
+    },
+    "rate_limit": 3,
+    "task_delay": 0,
+    "max_retries": 1,
+    "config_structure": "task_list",
+    "special_handling": "general_api",
+    "task_fields": [
+      "style_name",
+      "prompt",
+      "payload",
+      "generation_count"
+    ],
+    "no_report": true
+  },
+  "kling_element_create": {
+    "display_name": "Kling Elements Create",
+    "description": "Kling Elements Create via the general API (/elements/create/kling)",
+    "handler": "general",
+    "traits": [],
+    "endpoint": "{testbed}/home/",
+    "api_name": "/call_api",
+    "general_route": "/elements/create/kling",
+    "use_general_api": true,
+    "output": "json",
+    "media_fields": [
+      "frontal_image_url",
+      "refer_image_urls",
+      "refer_video_url"
+    ],
+    "folders": {
+      "output": "Generated_Output",
+      "metadata": "Metadata"
+    },
+    "rate_limit": 3,
+    "task_delay": 0,
+    "max_retries": 1,
+    "config_structure": "task_list",
+    "special_handling": "general_api",
+    "task_fields": [
+      "style_name",
+      "prompt",
+      "payload",
+      "generation_count"
+    ],
+    "no_report": true
+  },
+  "kling_element_delete": {
+    "display_name": "Kling Elements Delete",
+    "description": "Kling Elements Delete via the general API (/elements/delete/kling)",
+    "handler": "general",
+    "traits": [],
+    "endpoint": "{testbed}/home/",
+    "api_name": "/call_api",
+    "general_route": "/elements/delete/kling",
+    "use_general_api": true,
+    "output": "json",
+    "media_fields": [],
+    "folders": {
+      "output": "Generated_Output",
+      "metadata": "Metadata"
+    },
+    "rate_limit": 3,
+    "task_delay": 0,
+    "max_retries": 1,
+    "config_structure": "task_list",
+    "special_handling": "general_api",
+    "task_fields": [
+      "style_name",
+      "prompt",
+      "payload",
+      "generation_count"
+    ],
+    "no_report": true
+  },
+  "kling_elements": {
+    "display_name": "Kling Elements List",
+    "description": "Kling Elements List via the general API (/elements/list/kling)",
+    "handler": "general",
+    "traits": [],
+    "endpoint": "{testbed}/home/",
+    "api_name": "/call_api",
+    "general_route": "/elements/list/kling",
+    "use_general_api": true,
+    "output": "json",
+    "media_fields": [],
+    "folders": {
+      "output": "Generated_Output",
+      "metadata": "Metadata"
+    },
+    "rate_limit": 3,
+    "task_delay": 0,
+    "max_retries": 1,
+    "config_structure": "task_list",
+    "special_handling": "general_api",
+    "task_fields": [
+      "style_name",
+      "prompt",
+      "payload",
+      "generation_count"
+    ],
+    "no_report": true
+  },
+  "heygen_dubbing_languages": {
+    "display_name": "HeyGen Dubbing Languages",
+    "description": "HeyGen Dubbing Languages via the general API (/dubbing-languages/heygen)",
+    "handler": "general",
+    "traits": [],
+    "endpoint": "{testbed}/home/",
+    "api_name": "/call_api",
+    "general_route": "/dubbing-languages/heygen",
+    "use_general_api": true,
+    "output": "json",
+    "media_fields": [],
+    "folders": {
+      "output": "Generated_Output",
+      "metadata": "Metadata"
+    },
+    "rate_limit": 3,
+    "task_delay": 0,
+    "max_retries": 1,
+    "config_structure": "task_list",
+    "special_handling": "general_api",
+    "task_fields": [
+      "style_name",
+      "prompt",
+      "payload",
+      "generation_count"
+    ],
+    "no_report": true
+  },
+  "pixverse_effect_templates": {
+    "display_name": "PixVerse Video Effect Templates",
+    "description": "PixVerse Video Effect Templates via the general API (/video-effect-templates/pixverse)",
+    "handler": "general",
+    "traits": [],
+    "endpoint": "{testbed}/home/",
+    "api_name": "/call_api",
+    "general_route": "/video-effect-templates/pixverse",
+    "use_general_api": true,
+    "output": "json",
+    "media_fields": [],
+    "folders": {
+      "output": "Generated_Output",
+      "metadata": "Metadata"
+    },
+    "rate_limit": 3,
+    "task_delay": 0,
+    "max_retries": 1,
+    "config_structure": "task_list",
+    "special_handling": "general_api",
+    "task_fields": [
+      "style_name",
+      "prompt",
+      "payload",
+      "generation_count"
+    ],
+    "no_report": true
+  },
+  "google_chat": {
+    "display_name": "Google Chat",
+    "description": "Google Chat via the general API (/chat/google)",
+    "handler": "general",
+    "traits": [],
+    "endpoint": "{testbed}/home/",
+    "api_name": "/call_api",
+    "general_route": "/chat/google",
+    "use_general_api": true,
+    "output": "json",
+    "media_fields": [],
+    "folders": {
+      "output": "Generated_Output",
+      "metadata": "Metadata"
+    },
+    "rate_limit": 3,
+    "task_delay": 0,
+    "max_retries": 1,
+    "config_structure": "task_list",
+    "special_handling": "general_api",
+    "task_fields": [
+      "style_name",
+      "prompt",
+      "payload",
+      "generation_count"
+    ],
+    "no_report": true
+  },
+  "openai_chat": {
+    "display_name": "OpenAI Chat",
+    "description": "OpenAI Chat via the general API (/chat/openai)",
+    "handler": "general",
+    "traits": [],
+    "endpoint": "{testbed}/home/",
+    "api_name": "/call_api",
+    "general_route": "/chat/openai",
+    "use_general_api": true,
+    "output": "json",
+    "media_fields": [],
+    "folders": {
+      "output": "Generated_Output",
+      "metadata": "Metadata"
+    },
+    "rate_limit": 3,
+    "task_delay": 0,
+    "max_retries": 1,
+    "config_structure": "task_list",
+    "special_handling": "general_api",
+    "task_fields": [
+      "style_name",
+      "prompt",
+      "payload",
+      "generation_count"
+    ],
+    "no_report": true
+  },
+  "anthropic_chat": {
+    "display_name": "Anthropic Chat",
+    "description": "Anthropic Chat via the general API (/chat/anthropic)",
+    "handler": "general",
+    "traits": [],
+    "endpoint": "{testbed}/home/",
+    "api_name": "/call_api",
+    "general_route": "/chat/anthropic",
+    "use_general_api": true,
+    "output": "json",
+    "media_fields": [],
+    "folders": {
+      "output": "Generated_Output",
+      "metadata": "Metadata"
+    },
+    "rate_limit": 3,
+    "task_delay": 0,
+    "max_retries": 1,
+    "config_structure": "task_list",
+    "special_handling": "general_api",
+    "task_fields": [
+      "style_name",
+      "prompt",
+      "payload",
+      "generation_count"
+    ],
+    "no_report": true
+  },
+  "google_safe_search": {
+    "display_name": "Google Safe Search",
+    "description": "Google Safe Search via the general API (/safe-search/google)",
+    "handler": "general",
+    "traits": [],
+    "endpoint": "{testbed}/home/",
+    "api_name": "/call_api",
+    "general_route": "/safe-search/google",
+    "use_general_api": true,
+    "output": "json",
+    "media_fields": [
+      "image_urls"
+    ],
+    "folders": {
+      "output": "Generated_Output",
+      "metadata": "Metadata"
+    },
+    "rate_limit": 3,
+    "task_delay": 0,
+    "max_retries": 1,
+    "config_structure": "task_list",
+    "special_handling": "general_api",
+    "task_fields": [
+      "style_name",
+      "prompt",
+      "payload",
+      "generation_count"
+    ],
+    "no_report": true
+  },
+  "google_music_prompt": {
+    "display_name": "Google Music Prompt",
+    "description": "Google Music Prompt via the general API (/music-prompt/google)",
+    "handler": "general",
+    "traits": [],
+    "endpoint": "{testbed}/home/",
+    "api_name": "/call_api",
+    "general_route": "/music-prompt/google",
+    "use_general_api": true,
+    "output": "json",
+    "media_fields": [],
+    "folders": {
+      "output": "Generated_Output",
+      "metadata": "Metadata"
+    },
+    "rate_limit": 3,
+    "task_delay": 0,
+    "max_retries": 1,
+    "config_structure": "task_list",
+    "special_handling": "general_api",
+    "task_fields": [
+      "style_name",
+      "prompt",
+      "payload",
+      "generation_count"
+    ],
+    "no_report": true
+  },
+  "vidu_prompt_recommend": {
+    "display_name": "Vidu Prompt Recommend",
+    "description": "Vidu Prompt Recommend via the general API (/prompt-recommend/vidu)",
+    "handler": "general",
+    "traits": [],
+    "endpoint": "{testbed}/home/",
+    "api_name": "/call_api",
+    "general_route": "/prompt-recommend/vidu",
+    "use_general_api": true,
+    "output": "json",
+    "media_fields": [
+      "image_url"
+    ],
+    "folders": {
+      "output": "Generated_Output",
+      "metadata": "Metadata"
+    },
+    "rate_limit": 3,
+    "task_delay": 0,
+    "max_retries": 1,
+    "config_structure": "task_list",
+    "special_handling": "general_api",
+    "task_fields": [
+      "style_name",
+      "prompt",
+      "payload",
+      "generation_count"
+    ],
+    "no_report": true
+  },
+  "wan27_ttv": {
+    "display_name": "Wan 2.7 Text to Video",
+    "description": "Wan 2.7 Text to Video via the general API (/text-to-video/alibaba-wan)",
+    "handler": "general",
+    "traits": [
+      "text_to_video",
+      "ttv_output_folder",
+      "video_media"
+    ],
+    "endpoint": "{testbed}/home/",
+    "api_name": "/call_api",
+    "general_route": "/text-to-video/alibaba-wan",
+    "use_general_api": true,
+    "output": "video",
+    "media_fields": [
+      "audio_url"
+    ],
+    "folders": {
+      "output": "Generated_Video",
+      "metadata": "Metadata"
+    },
+    "rate_limit": 3,
+    "task_delay": 0,
+    "max_retries": 1,
+    "config_structure": "task_list",
+    "special_handling": "general_api",
+    "task_fields": [
+      "style_name",
+      "prompt",
+      "payload",
+      "generation_count"
+    ]
+  },
+  "wan27_i2v": {
+    "display_name": "Wan 2.7 Image to Video",
+    "description": "Wan 2.7 Image to Video via the general API (/image-to-video/alibaba-wan)",
+    "handler": "general",
+    "traits": [
+      "text_to_video",
+      "ttv_output_folder",
+      "video_media"
+    ],
+    "endpoint": "{testbed}/home/",
+    "api_name": "/call_api",
+    "general_route": "/image-to-video/alibaba-wan",
+    "use_general_api": true,
+    "output": "video",
+    "media_fields": [
+      "audio_url",
+      "image_url",
+      "last_frame_url"
+    ],
+    "folders": {
+      "output": "Generated_Video",
+      "metadata": "Metadata"
+    },
+    "rate_limit": 3,
+    "task_delay": 0,
+    "max_retries": 1,
+    "config_structure": "task_list",
+    "special_handling": "general_api",
+    "task_fields": [
+      "style_name",
+      "prompt",
+      "payload",
+      "generation_count"
+    ]
+  },
+  "wan27_reference": {
+    "display_name": "Wan 2.7 Reference to Video",
+    "description": "Wan 2.7 Reference to Video via the general API (/reference-to-video/alibaba-wan)",
+    "handler": "general",
+    "traits": [
+      "text_to_video",
+      "ttv_output_folder",
+      "video_media"
+    ],
+    "endpoint": "{testbed}/home/",
+    "api_name": "/call_api",
+    "general_route": "/reference-to-video/alibaba-wan",
+    "use_general_api": true,
+    "output": "video",
+    "media_fields": [],
+    "folders": {
+      "output": "Generated_Video",
+      "metadata": "Metadata"
+    },
+    "rate_limit": 3,
+    "task_delay": 0,
+    "max_retries": 1,
+    "config_structure": "task_list",
+    "special_handling": "general_api",
+    "task_fields": [
+      "style_name",
+      "prompt",
+      "payload",
+      "generation_count"
+    ]
+  },
+  "wan27_vedit": {
+    "display_name": "Wan 2.7 Video Edit",
+    "description": "Wan 2.7 Video Edit via the general API (/video-edit/alibaba-wan)",
+    "handler": "general",
+    "traits": [
+      "text_to_video",
+      "ttv_output_folder",
+      "video_media"
+    ],
+    "endpoint": "{testbed}/home/",
+    "api_name": "/call_api",
+    "general_route": "/video-edit/alibaba-wan",
+    "use_general_api": true,
+    "output": "video",
+    "media_fields": [
+      "reference_image_urls",
+      "video_url"
+    ],
+    "folders": {
+      "output": "Generated_Video",
+      "metadata": "Metadata"
+    },
+    "rate_limit": 3,
+    "task_delay": 0,
+    "max_retries": 1,
+    "config_structure": "task_list",
+    "special_handling": "general_api",
+    "task_fields": [
+      "style_name",
+      "prompt",
+      "payload",
+      "generation_count"
     ]
   }
 }

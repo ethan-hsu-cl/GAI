@@ -1,0 +1,22 @@
+# HeyGen Dubbing Languages Configuration (general API /dubbing-languages/heygen)
+project: 其他
+design_link: ''
+source_video_link: 
+generation_count: 1
+output_folder: Media Files/HeyGen Dubbing Languages/1126 Sample
+default_payload: {}
+tasks:
+- style_name: Sample
+# Comments and documentation
+comments:
+  about: |
+    HeyGen Dubbing Languages: **List HeyGen video translation languages.** The target languages dubbing/heygen accepts.
+    Runs /dubbing-languages/heygen on the testbed's general API ({testbed}/home/ /call_api),
+    billed to `project`. Each task × generation_count is one job named
+    <style_name>-<n>; outputs go to output_folder/Generated_Output.
+  payload: |
+    Request body = default_payload, overridden by each task's payload.
+    A task's prompt fills payload.prompt. Media fields take an http(s) URL,
+    or a local path once the testbed supports uploads.
+    Fields:
+      

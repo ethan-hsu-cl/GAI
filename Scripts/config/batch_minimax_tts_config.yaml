@@ -1,0 +1,40 @@
+# MiniMax Text to Speech Configuration (general API /text-to-speech/minimax)
+project: 其他
+design_link: ''
+source_video_link: 
+generation_count: 1
+output_folder: Media Files/MiniMax Text to Speech/1126 Sample
+default_payload:
+  voice_id: English_radiant_girl
+  text: Hello!
+  model: speech-2.8-hd
+  speed: 1
+  volume: 1
+  pitch: 0
+tasks:
+- style_name: Sample
+# Comments and documentation
+comments:
+  about: |
+    MiniMax Text to Speech: **Hailuo (MiniMax) text to audio.** Speaking with a cloned voice also activates it; MiniMax deletes clones unused for 7 days.
+    Runs /text-to-speech/minimax on the testbed's general API ({testbed}/home/ /call_api),
+    billed to `project`. Each task × generation_count is one job named
+    <style_name>-<n>; outputs go to output_folder/Generated_Output.
+  payload: |
+    Request body = default_payload, overridden by each task's payload.
+    A task's prompt fills payload.prompt. Media fields take an http(s) URL,
+    or a local path once the testbed supports uploads.
+    Fields:
+      voice_id (string, required): System voice ID or an activated cloned voice.
+      text (string, required)
+      model (string, required)
+      speed (number): 0.5–2.0; always sent.
+      volume (number): 0–10; always sent.
+      pitch (integer): -12–12; always sent.
+      emotion (string)
+      format (string; one of mp3 | wav | flac; default mp3)
+      language (string): Sent as MiniMax's language_boost.
+      subtitle_enable (boolean)
+      intensity (integer)
+      timbre (integer)
+      sound_effect (string)

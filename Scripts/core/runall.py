@@ -363,6 +363,11 @@ def _run_report_with_config(
     Returns:
         True if report generation succeeded, False otherwise.
     """
+    if load_api_definitions().get(api_name, {}).get('no_report'):
+        # Text/audio/JSON outputs (chat, speech, lists…) have no slide layout;
+        # their files and metadata are the result.
+        logger.info(f"⏭️ {api_name}: no report for this output type")
+        return True
     try:
         logger.info(f"📊 Generating report: {api_name.replace('_', ' ').title()}")
 
@@ -588,6 +593,11 @@ def run_processor(api_name, config_file=None):
 
 def run_report_generator(api_name, config_file=None):
     """Run report generator for given platform"""
+    if load_api_definitions().get(api_name, {}).get('no_report'):
+        # Text/audio/JSON outputs (chat, speech, lists…) have no slide layout;
+        # their files and metadata are the result.
+        logger.info(f"⏭️ {api_name}: no report for this output type")
+        return True
     try:
         logger.info(f"📊 Generating report: {api_name.replace('_', ' ').title()}")
 

@@ -3,7 +3,56 @@ from pathlib import Path
 import time
 import shutil
 from datetime import datetime
+from core.general_api import GeneralAPIError
 from .base_handler import BaseAPIHandler
+
+SEEDANCE_DEFAULT_MODEL = "dreamina-seedance-2-0-260128"
+
+
+def build_seedance_payload(handler, task_config, first_frame_url=None):
+    """Request body for the v3 ``/omni-video/byteplus`` route.
+
+    Text-to-video, or first-frame image-to-video when ``first_frame_url`` is
+    given. Reads the same settings the old /gen_t2v and /gen_i2v calls did
+    (default_settings, aspect_ratio per task). seed -1 (random) is left out.
+    """
+    ds = handler.config.get("default_settings", {}) or {}
+    model = ds.get("model", SEEDANCE_DEFAULT_MODEL)
+    payload = {
+        'model': model,
+        'prompt': task_config.get('prompt', '').strip(),
+        'ratio': task_config.get("aspect_ratio", ds.get("aspect_ratio", "adaptive")),
+        'duration': int(ds.get("duration", 5)),
+        'resolution': ds.get("resolution", "720p"),
+        'generate_audio': bool(ds.get("generate_audio", True)),
+        'return_last_frame': False,
+        'watermark': False,
+        'execution_expires_after': int(ds.get("expires", 172800)),
+    }
+    seed = ds.get("seed", -1)
+    if seed is not None and int(seed) >= 0:
+        payload['seed'] = int(seed)
+    if first_frame_url:
+        payload['images'] = [{'url': first_frame_url, 'role': 'first_frame'}]
+    return payload
+
+
+def run_seedance_general(handler, payload):
+    """Run one Seedance job on the general API.
+
+    Returns the old route's (output_video, task_id, status, debug_info,
+    elapsed) tuple; output_video carries the vendor ``url`` (the handler
+    downloads it). A failed job comes back as an "Error: ..." status, which
+    _handle_result already treats as a failure.
+    """
+    started = time.time()
+    try:
+        data = handler._call_general_api(handler.api_defs['general_route'], payload)
+    except GeneralAPIError as e:
+        reason = f"{e.error_code}: {e}" if e.error_code else str(e)
+        return None, e.vendor_task_id, f"Error: {reason}", None, round(time.time() - started, 1)
+    video = {'url': data['video_url'], 'video': None} if data.get('video_url') else None
+    return video, data.get('vendor_task_id'), 'success', data, round(time.time() - started, 1)
 
 
 class SeedanceTTVHandler(BaseAPIHandler):
@@ -54,6 +103,11 @@ class SeedanceTTVHandler(BaseAPIHandler):
             expires=default_settings.get("expires", 172800),
             api_name=self.api_defs["api_name"]
         )
+
+    def _general_api_call(self, file_path, task_config, attempt):
+        """Run one Seedance text-to-video job on the general API (same result
+        shape as _make_api_call)."""
+        return run_seedance_general(self, build_seedance_payload(self, task_config))
 
     def _handle_result(self, result, file_path, task_config, output_folder,
                        metadata_folder, base_name, file_name, start_time, attempt):
@@ -114,7 +168,13 @@ class SeedanceTTVHandler(BaseAPIHandler):
         output_path = Path(output_folder) / output_video_name
         video_saved = False
 
-        if output_video and isinstance(output_video, dict) and 'video' in output_video:
+        if output_video and isinstance(output_video, dict) and output_video.get('url') \
+                and not output_video.get('video'):
+            # General API: the vendor URL rather than a local Gradio file
+            if self.processor.download_file(output_video['url'], output_path):
+                video_saved = True
+                self.logger.info(f"   ✅ Generated: {output_path.name}")
+        elif output_video and isinstance(output_video, dict) and 'video' in output_video:
             local_path = Path(output_video['video'])
             if local_path.exists():
                 shutil.copy2(local_path, output_path)

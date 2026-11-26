@@ -8,6 +8,7 @@ A Python automation framework for batch processing images/videos through 30 AI A
 - [Installation](#-installation)
 - [Testbed Location & Certificate](#-testbed-location--certificate)
 - [Testbed Cookie Setup](#-testbed-cookie-setup)
+- [General API (v3 routes)](#-general-api-v3-routes)
 - [Platforms at a Glance](#-platforms-at-a-glance)
 - [Folder Conventions](#-folder-conventions)
 - [Configuration Reference](#%EF%B8%8F-configuration-reference)
@@ -125,6 +126,131 @@ python core/runall.py kling auto
 2. Open DevTools (F12) → **Network** tab.
 3. Reload the page and click any request to the testbed host.
 4. Copy the full **Cookie** header value from the request headers.
+
+If you copy the value from **Application → Cookies** instead, include the cookie's name: the testbed's cookie is `_oauth2_proxy`, so the line is `TESTBED_COOKIE=_oauth2_proxy=<value>`. A bare value is ignored and every request redirects to the ECL login page.
+
+## 🔀 General API (v3 routes)
+
+The testbed is retiring its per-feature Gradio pages (`{testbed}/kling/`, `{testbed}/video_effect/`, …). Every job now goes through one Gradio app on the testbed home page, `{testbed}/home/`:
+
+- `/list_projects`: the projects a job can be billed to.
+- `/call_api(endpoint, payload, project_id)`: runs one v3 job route (e.g. `/image-to-video/kling`) with that route's JSON request body and waits for the result. **`project_id` is required**; calls without one are rejected.
+
+The full route reference is the testbed's API doc: `{testbed}/api-docs#section/Gradio-API-on-the-testbed`.
+
+**Project.** Jobs are billed to the project named by a config's `project:` key, default **其他** (`DEFAULT_PROJECT` in `Scripts/core/general_api.py`). The id is looked up once per run.
+
+**Media inputs must be http(s) URLs.** The general API has no file upload yet (a `data:` URI or base64 is rejected), so APIs that send local Source images or videos can't run on it. `BaseAPIHandler._media_url()` is the single place uploads will go; until then it raises a clear error.
+
+### Switching an existing API
+
+Each existing API in `api_definitions.json` has:
+
+- `general_route`: its v3 route;
+- `use_general_api`: `true` runs it on the general API (its handler's `_general_api_call`, which builds the v3 request body from the same config), `false` keeps the old route.
+
+Flip one with a one-line change; nothing else differs, and the configs are unchanged.
+
+- **On (prompt-only, live-tested):** `pixverse_ttv`, `kling_ttv`, `gemini_omni_ttv`, `wan_v3_ttv`.
+- **Off, waiting for uploads:** `kling_effects`, `kling`, `kling_endframe`, `openai_image`, `seedream_image`, `nano_banana`, `vidu_effects`, `vidu_i2v`, `vidu_reference`, `genvideo`, `pixverse_i2v`, `pixverse_effect`, `veo_itv`, `dreamactor`, `motion_swap`, `kling_motion`, `seedance_i2v`, `i2i2v`, `happyhorse_vedit`, `wan_v3_i2v`, `wan_v3_v2v`, `wan_v3_endframe`, `wan_v3_reference`, `kling_omni`, `yce_reference`.
+- **Off, blocked on the testbed/vendor:** `veo` (the testbed adds a Google label `platform: "External POC"` that Google rejects), `seedance_ttv` (BytePlus account has not activated the Seedance models).
+- `wan` (Wan 2.2 Animate) runs on its own server and has no v3 route.
+
+### General-API platforms
+
+Every other v3 route is a platform of its own, run by one shared, config-driven handler (`Scripts/handlers/general_handler.py`, chosen by `"handler": "general"`). Config `config/batch_<name>_config.yaml`:
+
+```yaml
+project: 其他
+generation_count: 1
+output_folder: Media Files/MiniMax Text to Video/1126 Sample
+default_payload:          # the route's request body, shared by every task
+  model: T2V-01
+tasks:
+- style_name: Sample      # outputs are named <style_name>-<n>
+  prompt: |               # fills payload.prompt
+    A golden retriever runs across a sunny park toward the camera.
+  payload: {}             # per-task overrides of default_payload
+```
+
+Each config's `comments:` lists every field of its route (type, allowed values, defaults). Media fields take an http(s) URL now, or a local path once uploads exist. Outputs are downloaded to `output_folder/Generated_Video` (video) or `Generated_Output` (images, audio, and `<name>-<n>_output.json` for text/JSON results); the full job output is also kept in each metadata file. Video platforms get the standard text-to-video report; the others produce files only.
+
+| Platform | Name | Route | Output | Media fields |
+|---|---|---|---|---|
+| `alibaba_image` | Alibaba Image Generation | `/image-generation/alibaba` | image | image_urls |
+| `bfl_image` | BFL Image Generation | `/image-generation/bfl` | image | input_image |
+| `kling_image` | Kling Image Generation | `/image-generation/kling` | image | — |
+| `vidu_ref_image` | Vidu Reference to Image | `/reference-to-image/vidu` | image | image_urls |
+| `kling_tryon` | Kling Virtual Try-On | `/virtual-try-on/kling` | image | cloth_image_url, human_image_url |
+| `happyhorse_ttv` | Alibaba HappyHorse Text to Video | `/text-to-video/alibaba-happyhorse` | video | — |
+| `bfl_ttv` | BFL Text to Video | `/text-to-video/bfl` | video | — |
+| `minimax_ttv` | MiniMax Text to Video | `/text-to-video/minimax` | video | — |
+| `openai_ttv` | OpenAI Text to Video | `/text-to-video/openai` | video | — |
+| `perfectcorp_ttv` | PerfectCorp Text to Video | `/text-to-video/perfectcorp` | video | — |
+| `pika_ttv` | Pika Text to Video | `/text-to-video/pika` | video | — |
+| `vidu_ttv` | Vidu Text to Video | `/text-to-video/vidu` | video | wm_url |
+| `xai_ttv` | xAI Text to Video | `/text-to-video/xai` | video | — |
+| `happyhorse_i2v` | Alibaba HappyHorse Image to Video | `/image-to-video/alibaba-happyhorse` | video | image_url |
+| `bfl_i2v` | BFL Image to Video | `/image-to-video/bfl` | video | image_urls |
+| `minimax_i2v` | MiniMax Image to Video | `/image-to-video/minimax` | video | image_url |
+| `openai_i2v` | OpenAI Image to Video | `/image-to-video/openai` | video | image_url |
+| `perfectcorp_i2v` | PerfectCorp Image to Video | `/image-to-video/perfectcorp` | video | image_url |
+| `pika_i2v` | Pika Image to Video | `/image-to-video/pika` | video | image_url |
+| `runway_i2v` | Runway Image to Video | `/image-to-video/runway` | video | end_image_url, first_image_url |
+| `xai_i2v` | xAI Image to Video | `/image-to-video/xai` | video | image_url |
+| `perfectcorp_startend` | PerfectCorp Start/End to Video | `/start-end-to-video/perfectcorp` | video | image_url, tail_url |
+| `pixverse_startend` | PixVerse Start/End to Video | `/start-end-to-video/pixverse` | video | first_frame_url, last_frame_url |
+| `vidu_startend` | Vidu Start/End to Video | `/start-end-to-video/vidu` | video | first_image_url, last_image_url |
+| `happyhorse_reference` | Alibaba HappyHorse Reference to Video | `/reference-to-video/alibaba-happyhorse` | video | reference_image_urls |
+| `minimax_reference` | MiniMax Reference to Video | `/reference-to-video/minimax` | video | subject_image_url |
+| `pixverse_reference` | PixVerse Reference to Video | `/reference-to-video/pixverse` | video | — |
+| `xai_reference` | xAI Reference to Video | `/reference-to-video/xai` | video | reference_image_urls |
+| `bfl_extend` | BFL Video Extend | `/video-extend/bfl` | video | video_url |
+| `kling_extend` | Kling Video Extend | `/video-extend/kling` | video | — |
+| `pixverse_extend` | PixVerse Video Extend | `/video-extend/pixverse` | video | video_url |
+| `pixverse_swap_mask` | PixVerse Video Edit Swap Mask | `/swap-mask/pixverse` | json | video_url |
+| `bfl_vedit` | BFL Video Edit | `/video-edit/bfl` | video | video_url |
+| `openai_vedit` | OpenAI Video Edit | `/video-edit/openai` | video | — |
+| `pixverse_vedit` | PixVerse Video Edit | `/video-edit/pixverse` | video | image_urls, mask_urls, video_url |
+| `runway_vedit` | Runway Video Edit | `/video-edit/runway` | video | reference_image_url, video_url |
+| `kling_identify_face` | Kling Lip Sync Identify Face | `/identify-face/kling` | json | video_url |
+| `kling_lipsync` | Kling Lip Sync | `/lip-sync/kling` | video | audio_url |
+| `byteplus_enhance` | BytePlus Video Enhance | `/video-enhance/byteplus` | video | video_url |
+| `pika_effect` | Pika Video Effect | `/video-effect/pika` | video | image_url |
+| `vidu_ad_video` | Vidu Ad Video | `/ad-video/vidu` | video | image_urls |
+| `minimax_omni` | MiniMax Omni Video | `/omni-video/minimax` | video | — |
+| `elevenlabs_tts` | ElevenLabs Text to Speech | `/text-to-speech/elevenlabs` | audio | — |
+| `google_cloud_tts` | Google Cloud Text to Speech | `/text-to-speech/google-cloud` | audio | — |
+| `gemini_tts` | Google Gemini Text to Speech | `/text-to-speech/google-gemini` | audio | clone_audio_url, consent_audio_url |
+| `minimax_tts` | MiniMax Text to Speech | `/text-to-speech/minimax` | audio | — |
+| `elevenlabs_stt` | ElevenLabs Speech to Text | `/speech-to-text/elevenlabs` | json | audio_url |
+| `google_stt` | Google Speech to Text | `/speech-to-text/google` | json | audio_url |
+| `azure_stt` | Microsoft Azure Speech to Text | `/speech-to-text/microsoft-azure` | json | audio_url |
+| `mai_stt` | Microsoft MAI Speech to Text | `/speech-to-text/microsoft-mai` | json | audio_url |
+| `elevenlabs_sound` | ElevenLabs Text to Sound | `/text-to-sound/elevenlabs` | audio | — |
+| `google_music` | Google Music Generation | `/music-generation/google` | audio | image_urls |
+| `elevenlabs_dubbing` | ElevenLabs Dubbing | `/dubbing/elevenlabs` | audio | source_url |
+| `heygen_dubbing` | HeyGen Dubbing | `/dubbing/heygen` | audio | video_url |
+| `elevenlabs_voice_clone` | ElevenLabs Voices Clone | `/voices/clone/elevenlabs` | json | audio_urls |
+| `minimax_voice_clone` | MiniMax Voices Clone | `/voices/clone/minimax` | json | audio_url |
+| `elevenlabs_voice_delete` | ElevenLabs Voices Delete | `/voices/delete/elevenlabs` | json | — |
+| `google_voices` | Google Voices List | `/voices/list/google` | json | — |
+| `minimax_voices` | MiniMax Voices List | `/voices/list/minimax` | json | — |
+| `kling_element_create` | Kling Elements Create | `/elements/create/kling` | json | frontal_image_url, refer_image_urls, refer_video_url |
+| `kling_element_delete` | Kling Elements Delete | `/elements/delete/kling` | json | — |
+| `kling_elements` | Kling Elements List | `/elements/list/kling` | json | — |
+| `heygen_dubbing_languages` | HeyGen Dubbing Languages | `/dubbing-languages/heygen` | json | — |
+| `pixverse_effect_templates` | PixVerse Video Effect Templates | `/video-effect-templates/pixverse` | json | — |
+| `google_chat` | Google Chat | `/chat/google` | json | — |
+| `openai_chat` | OpenAI Chat | `/chat/openai` | json | — |
+| `anthropic_chat` | Anthropic Chat | `/chat/anthropic` | json | — |
+| `google_safe_search` | Google Safe Search | `/safe-search/google` | json | image_urls |
+| `google_music_prompt` | Google Music Prompt | `/music-prompt/google` | json | — |
+| `vidu_prompt_recommend` | Vidu Prompt Recommend | `/prompt-recommend/vidu` | json | image_url |
+| `wan27_ttv` | Wan 2.7 Text to Video | `/text-to-video/alibaba-wan` | video | audio_url |
+| `wan27_i2v` | Wan 2.7 Image to Video | `/image-to-video/alibaba-wan` | video | audio_url, image_url, last_frame_url |
+| `wan27_reference` | Wan 2.7 Reference to Video | `/reference-to-video/alibaba-wan` | video | — |
+| `wan27_vedit` | Wan 2.7 Video Edit | `/video-edit/alibaba-wan` | video | reference_image_urls, video_url |
 
 ## 📋 Platforms at a Glance
 

@@ -6,9 +6,118 @@ import shutil
 import time
 import random
 import re
+import threading
 from datetime import datetime
+from core.general_api import GeneralAPIError
 from .base_handler import BaseAPIHandler
 from core.path_utils import safe_path_name, name_room, fit_name, SUFFIX_ROOM
+
+# --- v3 general-API helpers shared by the PixVerse handlers -----------------
+
+PIXVERSE_TEMPLATES_ROUTE = '/video-effect-templates/pixverse'
+# Models that take generate_audio_switch / thinking_type, and generate_multi_clip_switch
+PIXVERSE_AUDIO_MODELS = {'v5.5', 'v5.6', 'v6', 'v6-max', 'c1'}
+PIXVERSE_MULTI_CLIP_MODELS = {'v5.5', 'v6', 'v6-max'}
+# Models whose duration is any 1-15 s (older ones take 5 or 8, v5.5/v5.6 5/8/10)
+PIXVERSE_FREE_DURATION_MODELS = {'v6', 'v6-max', 'c1'}
+PIXVERSE_STYLES = {'anime', '3d_animation', 'clay', 'comic', 'cyberpunk'}
+PIXVERSE_MOTION_MODES = {'normal', 'fast'}
+
+_templates_by_id = {}
+_ids_by_name = {}
+_templates_lock = threading.Lock()
+
+
+def pixverse_templates(handler, template_ids):
+    """{id: template} for the given PixVerse template ids (cached per process),
+    from /video-effect-templates/pixverse. Each template carries
+    ``template_mode`` ('standard' or 'workflow'), ``display_name`` etc."""
+    ids = [int(t) for t in template_ids]
+    with _templates_lock:
+        missing = [t for t in ids if t not in _templates_by_id]
+        if missing:
+            data = handler._call_general_api(
+                PIXVERSE_TEMPLATES_ROUTE,
+                {'template_ids': ','.join(str(t) for t in missing)})
+            for t in data.get('templates') or []:
+                _templates_by_id[int(t['template_id'])] = t
+        return {t: _templates_by_id[t] for t in ids if t in _templates_by_id}
+
+
+def pixverse_template_id(handler, effect='', custom_effect_id=''):
+    """PixVerse template id for a task: ``custom_effect_id`` when set, else the
+    id of the template whose display name is ``effect`` (looked up among the
+    newest 100 standard and 100 workflow templates — the list route has no
+    paging). None when the task applies no effect."""
+    if custom_effect_id not in (None, ''):
+        return int(str(custom_effect_id).strip())
+    name = str(effect or '').strip()
+    if not name or name.lower() == 'none':
+        return None
+    key = name.casefold()
+    with _templates_lock:
+        if not _ids_by_name:
+            for mode in ('standard', 'workflow'):
+                data = handler._call_general_api(
+                    PIXVERSE_TEMPLATES_ROUTE, {'template_mode': mode, 'page_size': 100})
+                for t in data.get('templates') or []:
+                    _templates_by_id[int(t['template_id'])] = t
+                    _ids_by_name.setdefault(str(t.get('display_name', '')).casefold(),
+                                            int(t['template_id']))
+        if key in _ids_by_name:
+            return _ids_by_name[key]
+    raise ValueError(f"No PixVerse template named '{name}' among the newest templates; "
+                     "set custom_effect_id to its template id")
+
+
+def pixverse_duration(model, settings):
+    """Config duration ('5s' / v6_duration 5) -> integer seconds for the v3 route."""
+    if model in PIXVERSE_FREE_DURATION_MODELS:
+        return int(settings.get('v6_duration', 5))
+    return int(str(settings.get('duration', '5s')).lower().rstrip('s'))
+
+
+def pixverse_common_fields(model, settings, task_config):
+    """Optional v3 PixVerse I2V/T2V fields shared by both routes, left out
+    when the model doesn't take them or the config holds the "off" value."""
+    out = {}
+    negative = task_config.get('negative_prompt') or settings.get('negative_prompt')
+    if negative:
+        out['negative_prompt'] = negative
+    motion = settings.get('motion_mode')
+    if motion in PIXVERSE_MOTION_MODES:
+        out['motion_mode'] = motion
+    style = task_config.get('style', settings.get('style'))
+    if style in PIXVERSE_STYLES:
+        out['style'] = style
+    seed = settings.get('seed', -1)
+    if seed is not None and int(seed) >= 0:
+        out['seed'] = int(seed)
+    if model in PIXVERSE_AUDIO_MODELS:
+        out['generate_audio_switch'] = bool(settings.get('generate_audio', False))
+        if settings.get('thinking_type'):
+            out['thinking_type'] = settings['thinking_type']
+    if model in PIXVERSE_MULTI_CLIP_MODELS:
+        out['generate_multi_clip_switch'] = bool(settings.get('generate_multi_clip', False))
+    return out
+
+
+def pixverse_result(handler, route, payload):
+    """Run a PixVerse v3 job and return the old route's result shape,
+    (output_url, output_video, error_message, completion_time, elapsed_time).
+
+    The vendor's video id goes into error_message as "VideoID: <id>", where
+    the old route put it and where _handle_result already looks for it.
+    """
+    try:
+        data = handler._call_general_api(route, payload)
+    except GeneralAPIError as e:
+        reason = f"{e.error_code}: {e}" if e.error_code else str(e)
+        if e.vendor_task_id:
+            reason += f" VideoID: {e.vendor_task_id}"
+        return None, None, reason, None, None
+    vid = data.get('vendor_task_id')
+    return data.get('video_url'), None, (f"VideoID: {vid}" if vid else None), None, None
 
 
 class PixverseEffectHandler(BaseAPIHandler):
@@ -58,6 +167,9 @@ class PixverseEffectHandler(BaseAPIHandler):
         """
         default = self.config.get('default_settings', {}).get('use_workflow')
         explicit = task_config.get('use_workflow', default)
+        if self.uses_general_api(self.api_defs):
+            # The v3 route reads the template's own mode; nothing to probe.
+            return bool(explicit), False
         if explicit is not None:
             return bool(explicit), False
         for meta_file in sorted(Path(metadata_folder).glob('*_metadata.json')):
@@ -356,6 +468,57 @@ class PixverseEffectHandler(BaseAPIHandler):
             param_32="",
             api_name=self.api_defs['api_name'],
         )
+
+    def _template_mode(self, template_id, task_config):
+        """'standard' or 'workflow' for a template, from the templates route;
+        falls back to the config's use_workflow when the lookup fails."""
+        try:
+            template = pixverse_templates(self, [template_id]).get(int(template_id))
+            if template and template.get('template_mode'):
+                return template['template_mode']
+            self.logger.warning(f"   PixVerse template {template_id} not found in the template list")
+        except Exception as e:
+            self.logger.warning(f"   PixVerse template lookup failed: {e}")
+        return 'workflow' if task_config.get('_use_workflow') else 'standard'
+
+    def _build_payload(self, image_urls, task_config):
+        """Request body for the v3 ``/video-effect/pixverse`` route.
+
+        Standard templates take model/duration/quality/sound_effect_switch;
+        workflow templates only take their inputs (images fill the template's
+        image slots in order, empty text slots use the template's defaults).
+        """
+        default_settings = self.config.get('default_settings', {})
+        template_id = (task_config.get('custom_effect_id') or task_config.get('template_id')
+                       or '')
+        if not template_id:
+            raise ValueError(
+                f"pixverse_effect requires 'custom_effect_id' for effect "
+                f"'{task_config.get('effect', '')}'"
+            )
+        template_id = int(str(template_id).strip())
+        payload = {'template_id': template_id, 'image_urls': list(image_urls)}
+        mode = self._template_mode(template_id, task_config)
+        if mode != 'workflow':
+            payload['model'] = default_settings.get('model', 'v6')
+            payload['duration'] = int(default_settings.get('duration', 5))
+            payload['quality'] = default_settings.get('quality', '1080p')
+            payload['sound_effect_switch'] = self._resolve_sound_effect_switch(task_config)
+        task_config['_use_workflow'] = mode == 'workflow'
+        return payload
+
+    def _general_api_call(self, file_path, task_config, attempt):
+        """Run one PixVerse template job through the general API; returns the
+        old /submit_5 result shape so _handle_result is unchanged."""
+        selected = [Path(p) for p in task_config.get('_selected_images', [file_path])] \
+            or [Path(file_path)]
+        image_urls = [self._media_url(p) for p in selected]
+        payload = self._build_payload(image_urls, task_config)
+        self.logger.info(
+            f"   Using template: {task_config.get('effect', '')} "
+            f"(id={payload['template_id']}, {'workflow' if task_config['_use_workflow'] else 'standard'})"
+        )
+        return pixverse_result(self, self.api_defs['general_route'], payload)
 
     def _handle_result(self, result, file_path, task_config, output_folder,
                        metadata_folder, base_name, file_name, start_time, attempt):

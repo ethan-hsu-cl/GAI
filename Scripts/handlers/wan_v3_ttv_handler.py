@@ -45,6 +45,10 @@ class WanV3TTVHandler(WanV3BaseHandler):
         """
         return self._predict_wan_v3(task_config)
 
+    def _general_api_call(self, file_path, task_config, attempt):
+        """Run one Wan V3 TTV job on the general API (prompt only)."""
+        return self._run_general(task_config, [])
+
     def _handle_result(self, result, file_path, task_config, output_folder,
                        metadata_folder, base_name, file_name, start_time, attempt):
         """Handle Wan V3 TTV API result.

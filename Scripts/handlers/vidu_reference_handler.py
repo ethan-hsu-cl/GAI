@@ -5,6 +5,7 @@ import time
 from datetime import datetime
 from PIL import Image
 from core.path_utils import safe_path_name, name_room
+from core.general_api import GeneralAPIError
 from .base_handler import BaseAPIHandler, ValidationError
 
 
@@ -254,6 +255,45 @@ class ViduReferenceHandler(BaseAPIHandler):
             api_name=self.api_defs['api_name']
         )
     
+    def _build_payload(self, image_urls, task_config):
+        """Request body for the v3 ``/reference-to-video/vidu`` route
+        (source image first, then the references)."""
+        params = self.api_defs.get('api_params', {})
+        model = task_config.get('model', self.config.get('model', 'default'))
+        if not model or model == 'default':
+            model = params.get('default_model', 'viduq1')
+        prompt = task_config.get('prompt', '') or self.config.get('default_prompt', '')
+        payload = {'model': model, 'image_urls': list(image_urls), 'prompt': prompt}
+        duration = task_config.get('duration', self.config.get('duration'))
+        if duration:
+            payload['duration'] = int(duration)
+        resolution = task_config.get('resolution', self.config.get('resolution'))
+        if resolution:
+            payload['resolution'] = resolution
+        if task_config.get('aspect_ratio'):
+            payload['aspect_ratio'] = task_config['aspect_ratio']
+        movement = task_config.get('movement', self.config.get('movement'))
+        if movement:
+            payload['movement_amplitude'] = movement
+        return payload
+
+    def _general_api_call(self, file_path, task_config, attempt):
+        """Run one Vidu reference-to-video job through the general API. Returns
+        the old (video_url, thumbnail_url, task_id, error_msg) tuple."""
+        reference_images = task_config.get('reference_images', [])
+        if not reference_images:
+            raise Exception("No reference images provided")
+        urls = [self._media_url(p) for p in [file_path, *reference_images]]
+        payload = self._build_payload(urls, task_config)
+        self.logger.info(f" 📸 Processing: 1 source + {len(reference_images)} references "
+                         f"({payload.get('aspect_ratio', '')})")
+        try:
+            data = self._call_general_api(self.api_defs['general_route'], payload)
+        except GeneralAPIError as e:
+            reason = f"{e.error_code}: {e}" if e.error_code else str(e)
+            return None, None, e.vendor_task_id, reason
+        return data.get('video_url'), data.get('cover_url'), data.get('vendor_task_id'), None
+
     def _handle_result(self, result, file_path, task_config, output_folder, 
                       metadata_folder, base_name, file_name, start_time, attempt):
         """Handle Vidu Reference API result."""

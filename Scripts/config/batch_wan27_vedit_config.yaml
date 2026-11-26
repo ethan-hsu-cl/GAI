@@ -1,0 +1,36 @@
+# Wan 2.7 Video Edit Configuration (general API /video-edit/alibaba-wan)
+project: 其他
+design_link: ''
+source_video_link: 
+generation_count: 1
+output_folder: Media Files/Wan 2.7 Video Edit/1126 Sample
+default_payload: {}
+tasks:
+- style_name: Sample
+  payload:
+    video_url: ''
+# Comments and documentation
+  prompt: |
+    Turn the scene into a snowy winter day.
+comments:
+  about: |
+    Wan 2.7 Video Edit: **Wan 2.7 Video Edit.** Edits the video at video_url, optionally guided by up to 4 reference images. duration: 0 keeps the source length; audio_setting is auto or origin. Model default wan2.7-videoedit.
+    Runs /video-edit/alibaba-wan on the testbed's general API ({testbed}/home/ /call_api),
+    billed to `project`. Each task × generation_count is one job named
+    <style_name>-<n>; outputs go to output_folder/Generated_Video.
+  payload: |
+    Request body = default_payload, overridden by each task's payload.
+    A task's prompt fills payload.prompt. Media fields take an http(s) URL,
+    or a local path once the testbed supports uploads.
+    Fields:
+      model (string): Defaults to the action's wan2.7 model.
+      negative_prompt (string)
+      resolution (string; one of 720P | 1080P)
+      ratio (string; one of 16:9 | 9:16 | 1:1 | 4:3 | 3:4)
+      duration (integer): Seconds: 2–15 (video_edit: 0 keeps the source length, or 2–10).
+      prompt_extend (boolean)
+      seed (integer; range 0..)
+      prompt (string)
+      video_url (string, required; media: http(s) URL or a local file path)
+      reference_image_urls (array; media: http(s) URL or a local file path)
+      audio_setting (string)

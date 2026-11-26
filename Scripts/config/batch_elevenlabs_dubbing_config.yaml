@@ -1,0 +1,34 @@
+# ElevenLabs Dubbing Configuration (general API /dubbing/elevenlabs)
+project: 其他
+design_link: ''
+source_video_link: 
+generation_count: 1
+output_folder: Media Files/ElevenLabs Dubbing/1126 Sample
+default_payload:
+  filename: source.mp4
+  target_language: es
+  source_language: en
+  model_id: dubbing_v2
+  cloning_strength: 5
+tasks:
+- style_name: Sample
+  payload:
+    source_url: ''
+# Comments and documentation
+comments:
+  about: |
+    ElevenLabs Dubbing: **ElevenLabs audio/video dubbing.** Returns lossless audio.
+    Runs /dubbing/elevenlabs on the testbed's general API ({testbed}/home/ /call_api),
+    billed to `project`. Each task × generation_count is one job named
+    <style_name>-<n>; outputs go to output_folder/Generated_Output.
+  payload: |
+    Request body = default_payload, overridden by each task's payload.
+    A task's prompt fills payload.prompt. Media fields take an http(s) URL,
+    or a local path once the testbed supports uploads.
+    Fields:
+      source_url (string, required; media: http(s) URL or a local file path): HTTP(S) URL, normally the get_url of an uploaded asset.
+      filename (string): Optional multipart filename sent to ElevenLabs.
+      source_language (string): Empty or omitted enables auto-detection.
+      target_language (string, required)
+      model_id (string; one of dubbing_v1 | dubbing_v2; default dubbing_v2)
+      cloning_strength (integer; range 0..10): Omit to use the vendor default; explicit 0 is preserved.

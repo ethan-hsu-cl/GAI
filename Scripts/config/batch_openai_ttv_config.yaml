@@ -1,0 +1,30 @@
+# OpenAI Text to Video Configuration (general API /text-to-video/openai)
+project: 其他
+design_link: ''
+source_video_link: 
+generation_count: 1
+output_folder: Media Files/OpenAI Text to Video/1126 Sample
+default_payload:
+  model: sora-2
+  duration: 8
+  output_size: 1280x720
+tasks:
+- style_name: Sample
+  prompt: |
+    A paper boat drifts down a rainy street.
+# Comments and documentation
+comments:
+  about: |
+    OpenAI Text to Video: **OpenAI Sora Text to Video.** Sizes: sora-2 1280x720, 720x1280; sora-2-pro also 1024x1792, 1792x1024, 1920x1080, 1080x1920. data.video_id is Sora's video id, for video-edit/openai.
+    Runs /text-to-video/openai on the testbed's general API ({testbed}/home/ /call_api),
+    billed to `project`. Each task × generation_count is one job named
+    <style_name>-<n>; outputs go to output_folder/Generated_Video.
+  payload: |
+    Request body = default_payload, overridden by each task's payload.
+    A task's prompt fills payload.prompt. Media fields take an http(s) URL,
+    or a local path once the testbed supports uploads.
+    Fields:
+      model (string, required; one of sora-2 | sora-2-pro)
+      prompt (string, required)
+      duration (integer, required; one of 4 | 8 | 12 | 16 | 20): Seconds.
+      output_size (string, required)

@@ -5,6 +5,7 @@ import shutil
 import time
 import json
 from datetime import datetime
+from core.general_api import GeneralAPIError
 from .base_handler import BaseAPIHandler
 
 
@@ -146,6 +147,22 @@ class MotionSwapHandler(BaseAPIHandler):
             },
             api_name=self.api_defs['api_name']
         )
+
+    def _build_payload(self, image_url, video_url):
+        """Request body for the v3 ``/motion-transfer/vidu`` route."""
+        return {'image_url': image_url, 'video_url': video_url}
+
+    def _general_api_call(self, file_path, task_config, attempt):
+        """Run one Vidu Motion Swap job through the general API. Returns the
+        old (output_url, video_dict, thumbnail, task_id, error_message) tuple."""
+        payload = self._build_payload(self._media_url(file_path),
+                                      self._media_url(task_config['video_file']))
+        try:
+            data = self._call_general_api(self.api_defs['general_route'], payload)
+        except GeneralAPIError as e:
+            reason = f"{e.error_code}: {e}" if e.error_code else str(e)
+            return None, None, None, e.vendor_task_id, reason
+        return data.get('video_url'), None, data.get('cover_url'), data.get('vendor_task_id'), None
 
     def _handle_result(self, result, file_path, task_config, output_folder,
                        metadata_folder, base_name, file_name, start_time,

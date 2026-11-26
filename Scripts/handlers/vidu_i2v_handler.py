@@ -4,6 +4,7 @@ from gradio_client import handle_file
 import time
 import shutil
 from datetime import datetime
+from core.general_api import GeneralAPIError
 from .base_handler import BaseAPIHandler
 from core.path_utils import safe_path_name, name_room
 
@@ -51,6 +52,40 @@ class ViduI2vHandler(BaseAPIHandler):
             audio=audio,
             api_name=self.api_defs['api_name']
         )
+
+    def _build_payload(self, image_url, task_config):
+        """Request body for the v3 ``/image-to-video/vidu`` route.
+
+        q1 models only make 5 s at 1080p, so duration/resolution are left to
+        the route for them; movement_amplitude only applies to q1/q2.
+        """
+        model = self._resolve_param(task_config, 'model', 'viduq2-pro')
+        payload = {'model': model, 'image_url': image_url}
+        prompt = task_config.get('prompt', '') or self.config.get('prompt', '')
+        if prompt:
+            payload['prompt'] = prompt
+        if not model.startswith('viduq1'):
+            payload['duration'] = int(self._resolve_param(task_config, 'duration', 5))
+            payload['resolution'] = self._resolve_param(task_config, 'resolution', '720p')
+        if not model.startswith('viduq3'):
+            movement = self._resolve_param(task_config, 'movement', 'auto')
+            if movement in ('auto', 'small', 'medium', 'large'):
+                payload['movement_amplitude'] = movement
+        payload['audio'] = bool(self._resolve_param(task_config, 'audio', True))
+        return payload
+
+    def _general_api_call(self, file_path, task_config, attempt):
+        """Run one Vidu image-to-video job through the general API. Returns the
+        old /submitI2V (url, video, thumbnail, task_id, error) tuple."""
+        payload = self._build_payload(self._media_url(file_path), task_config)
+        try:
+            data = self._call_general_api(self.api_defs['general_route'], payload)
+        except GeneralAPIError as e:
+            reason = f"{e.error_code}: {e}" if e.error_code else str(e)
+            return None, None, None, e.vendor_task_id, reason
+        cover = data.get('cover_url')
+        return (data.get('video_url'), None, {'url': cover} if cover else None,
+                data.get('vendor_task_id'), None)
 
     def _handle_result(self, result, file_path, task_config, output_folder,
                        metadata_folder, base_name, file_name, start_time, attempt):

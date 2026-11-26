@@ -121,6 +121,10 @@ class WanV3V2vHandler(WanV3BaseHandler):
             videos=self._video_gallery([file_path])
         )
 
+    def _general_api_call(self, file_path, task_config, attempt):
+        """Run one Wan V3 V2V job on the general API (source as reference video)."""
+        return self._run_general(task_config, [('reference_video', self._media_url(file_path))])
+
     def _handle_result(self, result, file_path, task_config, output_folder,
                        metadata_folder, base_name, file_name, start_time, attempt):
         """Handle Wan V3 V2V API result.

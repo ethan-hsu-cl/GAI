@@ -1,0 +1,27 @@
+# Google Speech to Text Configuration (general API /speech-to-text/google)
+project: 其他
+design_link: ''
+source_video_link: 
+generation_count: 1
+output_folder: Media Files/Google Speech to Text/1126 Sample
+default_payload:
+  filename: a.flac
+tasks:
+- style_name: Sample
+  payload:
+    audio_url: ''
+# Comments and documentation
+comments:
+  about: |
+    Google Speech to Text: **Google Gemini Transcribe.** Transcribes audio (up to 14 MB) with Gemini. Speaker diarization and word timestamps are always on.
+    Runs /speech-to-text/google on the testbed's general API ({testbed}/home/ /call_api),
+    billed to `project`. Each task × generation_count is one job named
+    <style_name>-<n>; outputs go to output_folder/Generated_Output.
+  payload: |
+    Request body = default_payload, overridden by each task's payload.
+    A task's prompt fills payload.prompt. Media fields take an http(s) URL,
+    or a local path once the testbed supports uploads.
+    Fields:
+      audio_url (string, required; media: http(s) URL or a local file path)
+      filename (string, required): The extension selects the format: aac, aiff, flac, m4a, mp3, ogg, opus or wav.
+      language_code (string)

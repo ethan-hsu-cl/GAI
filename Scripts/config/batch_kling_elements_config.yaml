@@ -1,0 +1,27 @@
+# Kling Elements List Configuration (general API /elements/list/kling)
+project: 其他
+design_link: ''
+source_video_link: 
+generation_count: 1
+output_folder: Media Files/Kling Elements List/1126 Sample
+default_payload:
+  type: custom
+  page_num: 1
+  page_size: 30
+tasks:
+- style_name: Sample
+# Comments and documentation
+comments:
+  about: |
+    Kling Elements List: **Kling List Elements.** Lists one page of custom or preset elements.
+    Runs /elements/list/kling on the testbed's general API ({testbed}/home/ /call_api),
+    billed to `project`. Each task × generation_count is one job named
+    <style_name>-<n>; outputs go to output_folder/Generated_Output.
+  payload: |
+    Request body = default_payload, overridden by each task's payload.
+    A task's prompt fills payload.prompt. Media fields take an http(s) URL,
+    or a local path once the testbed supports uploads.
+    Fields:
+      type (string; one of custom | preset; default custom)
+      page_num (integer; default 1; range 1..1000)
+      page_size (integer; default 30; range 1..500)

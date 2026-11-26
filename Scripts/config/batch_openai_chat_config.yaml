@@ -1,0 +1,29 @@
+# OpenAI Chat Configuration (general API /chat/openai)
+project: 其他
+design_link: ''
+source_video_link: 
+generation_count: 1
+output_folder: Media Files/OpenAI Chat/1126 Sample
+default_payload:
+  model: gpt-5-mini
+  params:
+    messages:
+    - role: user
+      content: Write a one-sentence tagline for a video editing app.
+    max_completion_tokens: 1024
+tasks:
+- style_name: Sample
+# Comments and documentation
+comments:
+  about: |
+    OpenAI Chat: **OpenAI Chat Completions.** params is the body of [POST /v1/chat/completions](https://developers.openai.com/api/reference/resources/chat/subresources/completions/methods/create) without model.
+    Runs /chat/openai on the testbed's general API ({testbed}/home/ /call_api),
+    billed to `project`. Each task × generation_count is one job named
+    <style_name>-<n>; outputs go to output_folder/Generated_Output.
+  payload: |
+    Request body = default_payload, overridden by each task's payload.
+    A task's prompt fills payload.prompt. Media fields take an http(s) URL,
+    or a local path once the testbed supports uploads.
+    Fields:
+      model (string, required): The vendor's model id, e.g. gemini-2.5-flash, gpt-5-mini, claude-opus-5-5.
+      params (object, required): The vendor's request body, forwarded as is.

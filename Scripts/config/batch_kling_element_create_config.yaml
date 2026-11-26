@@ -1,0 +1,34 @@
+# Kling Elements Create Configuration (general API /elements/create/kling)
+project: 其他
+design_link: ''
+source_video_link: 
+generation_count: 1
+output_folder: Media Files/Kling Elements Create/1126 Sample
+default_payload:
+  reference_type: image_refer
+  element_name: my_hero
+  element_description: A knight in silver armor
+tasks:
+- style_name: Sample
+  payload:
+    frontal_image_url: ''
+    refer_image_urls: []
+# Comments and documentation
+comments:
+  about: |
+    Kling Elements Create: **Kling Create Element.** image_refer takes frontal_image_url plus 1–3 refer_image_urls; video_refer takes refer_video_url. Element ids can exceed 2^53, so parse them as strings in JavaScript.
+    Runs /elements/create/kling on the testbed's general API ({testbed}/home/ /call_api),
+    billed to `project`. Each task × generation_count is one job named
+    <style_name>-<n>; outputs go to output_folder/Generated_Output.
+  payload: |
+    Request body = default_payload, overridden by each task's payload.
+    A task's prompt fills payload.prompt. Media fields take an http(s) URL,
+    or a local path once the testbed supports uploads.
+    Fields:
+      reference_type (string, required; one of image_refer | video_refer)
+      element_name (string, required)
+      element_description (string, required)
+      frontal_image_url (string; media: http(s) URL or a local file path): image_refer only; required there.
+      refer_image_urls (array; media: http(s) URL or a local file path): image_refer only; 1 to 3 required there.
+      refer_video_url (string; media: http(s) URL or a local file path): video_refer only; required there.
+      element_voice_id (string)

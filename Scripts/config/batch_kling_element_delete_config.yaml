@@ -1,0 +1,23 @@
+# Kling Elements Delete Configuration (general API /elements/delete/kling)
+project: 其他
+design_link: ''
+source_video_link: 
+generation_count: 1
+output_folder: Media Files/Kling Elements Delete/1126 Sample
+default_payload:
+  element_id: '123456789'
+tasks:
+- style_name: Sample
+# Comments and documentation
+comments:
+  about: |
+    Kling Elements Delete: **Kling Delete Element.** element_id is the numeric id as a string.
+    Runs /elements/delete/kling on the testbed's general API ({testbed}/home/ /call_api),
+    billed to `project`. Each task × generation_count is one job named
+    <style_name>-<n>; outputs go to output_folder/Generated_Output.
+  payload: |
+    Request body = default_payload, overridden by each task's payload.
+    A task's prompt fills payload.prompt. Media fields take an http(s) URL,
+    or a local path once the testbed supports uploads.
+    Fields:
+      element_id (string, required)

@@ -1,0 +1,24 @@
+# Google Voices List Configuration (general API /voices/list/google)
+project: 其他
+design_link: ''
+source_video_link: 
+generation_count: 1
+output_folder: Media Files/Google Voices List/1126 Sample
+default_payload:
+  search: narrator
+tasks:
+- style_name: Sample
+# Comments and documentation
+comments:
+  about: |
+    Google Voices List: **Search Gemini TTS voices.** Searches the prebuilt and Extended Voice Library voices, 50 per page.
+    Runs /voices/list/google on the testbed's general API ({testbed}/home/ /call_api),
+    billed to `project`. Each task × generation_count is one job named
+    <style_name>-<n>; outputs go to output_folder/Generated_Output.
+  payload: |
+    Request body = default_payload, overridden by each task's payload.
+    A task's prompt fills payload.prompt. Media fields take an http(s) URL,
+    or a local path once the testbed supports uploads.
+    Fields:
+      search (string)
+      page_token (string)

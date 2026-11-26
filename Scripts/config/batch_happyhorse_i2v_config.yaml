@@ -1,0 +1,30 @@
+# Alibaba HappyHorse Image to Video Configuration (general API /image-to-video/alibaba-happyhorse)
+project: 其他
+design_link: ''
+source_video_link: 
+generation_count: 1
+output_folder: Media Files/Alibaba HappyHorse Image to Video/1126 Sample
+default_payload: {}
+tasks:
+- style_name: Sample
+  payload:
+    image_url: ''
+# Comments and documentation
+comments:
+  about: |
+    Alibaba HappyHorse Image to Video: Animates the first frame at image_url. Model default happyhorse-1.0-i2v.
+    Runs /image-to-video/alibaba-happyhorse on the testbed's general API ({testbed}/home/ /call_api),
+    billed to `project`. Each task × generation_count is one job named
+    <style_name>-<n>; outputs go to output_folder/Generated_Video.
+  payload: |
+    Request body = default_payload, overridden by each task's payload.
+    A task's prompt fills payload.prompt. Media fields take an http(s) URL,
+    or a local path once the testbed supports uploads.
+    Fields:
+      model (string): Defaults to the action's happyhorse-1.0 model.
+      resolution (string; one of 720P | 1080P)
+      aspect_ratio (string; one of 16:9 | 9:16 | 1:1 | 4:3 | 3:4)
+      duration (integer; range 3..15): Seconds; omit for the API default.
+      seed (integer; range 0..)
+      prompt (string)
+      image_url (string, required; media: http(s) URL or a local file path)

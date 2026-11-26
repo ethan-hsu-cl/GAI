@@ -1,0 +1,28 @@
+# Kling Video Extend Configuration (general API /video-extend/kling)
+project: 其他
+design_link: ''
+source_video_link: 
+generation_count: 1
+output_folder: Media Files/Kling Video Extend/1126 Sample
+default_payload:
+  video_id: <video_id from an earlier Kling result>
+tasks:
+- style_name: Sample
+  prompt: |
+    The camera keeps pulling back.
+# Comments and documentation
+comments:
+  about: |
+    Kling Video Extend: Extends a Kling video by its video_id, from data.video_id of an earlier Kling job.
+    Runs /video-extend/kling on the testbed's general API ({testbed}/home/ /call_api),
+    billed to `project`. Each task × generation_count is one job named
+    <style_name>-<n>; outputs go to output_folder/Generated_Video.
+  payload: |
+    Request body = default_payload, overridden by each task's payload.
+    A task's prompt fills payload.prompt. Media fields take an http(s) URL,
+    or a local path once the testbed supports uploads.
+    Fields:
+      video_id (string, required): Kling's id of the video to extend (video_id of an earlier result).
+      prompt (string)
+      negative_prompt (string)
+      cfg_scale (number; range 0..1)

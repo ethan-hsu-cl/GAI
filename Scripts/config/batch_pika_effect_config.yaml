@@ -1,0 +1,28 @@
+# Pika Video Effect Configuration (general API /video-effect/pika)
+project: 其他
+design_link: ''
+source_video_link: 
+generation_count: 1
+output_folder: Media Files/Pika Video Effect/1126 Sample
+default_payload:
+  effect: 'Inflate'
+tasks:
+- style_name: Sample
+  payload:
+    image_url: ''
+# Comments and documentation
+comments:
+  about: |
+    Pika Video Effect: **Pika Video Effect (Pikaffects).** Applies a Pikaffect to image_url (at most 30 MB): Cake-ify, Crumble, Crush, Decapitate, Deflate, Dissolve, Explode, Eye-pop, Inflate, Levitate, Melt, Peel, Poke, Squish, Ta-da, Tear. The output URL is valid for 30 days.
+    Runs /video-effect/pika on the testbed's general API ({testbed}/home/ /call_api),
+    billed to `project`. Each task × generation_count is one job named
+    <style_name>-<n>; outputs go to output_folder/Generated_Video.
+  payload: |
+    Request body = default_payload, overridden by each task's payload.
+    A task's prompt fills payload.prompt. Media fields take an http(s) URL,
+    or a local path once the testbed supports uploads.
+    Fields:
+      image_url (string, required; media: http(s) URL or a local file path)
+      effect (string, required)
+      prompt (string)
+      negative_prompt (string)

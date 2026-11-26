@@ -5,6 +5,7 @@ import time
 import shutil
 from datetime import datetime
 from .base_handler import BaseAPIHandler
+from .veo_handler import build_veo_payload, run_veo_general
 
 
 class VeoItvHandler(BaseAPIHandler):
@@ -128,6 +129,12 @@ class VeoItvHandler(BaseAPIHandler):
             api_name=self.api_defs['api_name']
         )
     
+    def _general_api_call(self, file_path, task_config, attempt):
+        """Run one Veo image-to-video job on the general API: the source image
+        is the start frame (``image_url``). Same result shape as _make_api_call."""
+        image_url = self._media_url(file_path)
+        return run_veo_general(self, build_veo_payload(self, task_config, image_url=image_url))
+
     def _handle_result(self, result, file_path, task_config, output_folder, 
                       metadata_folder, base_name, file_name, start_time, attempt):
         """
@@ -174,8 +181,12 @@ class VeoItvHandler(BaseAPIHandler):
         output_path = Path(output_folder) / output_filename
         video_saved = False
         
-        # Extract video from video_dict
-        if video_dict and isinstance(video_dict, dict) and 'video' in video_dict:
+        # Extract video from video_dict (general API: a URL; old route: a local file)
+        if video_dict and isinstance(video_dict, dict) and video_dict.get('url') and not video_dict.get('video'):
+            if self.processor.download_file(video_dict['url'], output_path):
+                video_saved = True
+                self.logger.info(f" ✅ Generated: {output_path.name}")
+        elif video_dict and isinstance(video_dict, dict) and 'video' in video_dict:
             local_path = Path(video_dict['video'])
             if local_path.exists():
                 shutil.copy2(local_path, output_path)

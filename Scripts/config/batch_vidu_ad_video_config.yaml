@@ -1,0 +1,28 @@
+# Vidu Ad Video Configuration (general API /ad-video/vidu)
+project: 其他
+design_link: ''
+source_video_link: 
+generation_count: 1
+output_folder: Media Files/Vidu Ad Video/1126 Sample
+default_payload: {}
+tasks:
+- style_name: Sample
+  payload:
+    image_urls: []
+# Comments and documentation
+comments:
+  about: |
+    Vidu Ad Video: **Vidu Ad One Click.**
+    Runs /ad-video/vidu on the testbed's general API ({testbed}/home/ /call_api),
+    billed to `project`. Each task × generation_count is one job named
+    <style_name>-<n>; outputs go to output_folder/Generated_Video.
+  payload: |
+    Request body = default_payload, overridden by each task's payload.
+    A task's prompt fills payload.prompt. Media fields take an http(s) URL,
+    or a local path once the testbed supports uploads.
+    Fields:
+      image_urls (array, required; media: http(s) URL or a local file path)
+      prompt (string)
+      duration (integer)
+      aspect_ratio (string)
+      language (string)

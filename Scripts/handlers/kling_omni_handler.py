@@ -13,7 +13,21 @@ from pathlib import Path
 import shutil
 import time
 from gradio_client import handle_file
+from core.general_api import GeneralAPIError
 from .base_handler import BaseAPIHandler
+
+# Config model -> v3 model_name. O1 / O3 run on /reference-to-video/kling;
+# only the Kling 4.0 models run on /omni-video/kling.
+OMNI_MODEL_NAMES = {
+    'omni': 'kling-video-o1', 'o1': 'kling-video-o1',
+    'omni-v3': 'kling-v3-omni', 'o3': 'kling-v3-omni',
+    '4.0': 'kling-4.0', 'omni-4.0': 'kling-4.0',
+    '4.0-flash': 'kling-4.0-flash', 'omni-4.0-flash': 'kling-4.0-flash',
+}
+KLING_40_MODELS = {'kling-4.0', 'kling-4.0-flash'}
+REFERENCE_ROUTE = '/reference-to-video/kling'
+# /omni-video/kling has resolution instead of mode
+MODE_RESOLUTION = {'std': '720p', 'pro': '1080p', '4k': '4k'}
 
 
 class KlingOmniHandler(BaseAPIHandler):
@@ -189,6 +203,89 @@ class KlingOmniHandler(BaseAPIHandler):
             multishot_df=task_config.get('multishot_df') or self.EMPTY_MULTISHOT,
             api_name=self.api_defs['api_name']
         )
+
+    @staticmethod
+    def _model_name(model):
+        """Config model ('omni', 'omni-v3', 'kling-4.0', …) -> v3 model_name."""
+        m = str(model).strip()
+        if m in OMNI_MODEL_NAMES.values():
+            return m
+        if m.lower() in OMNI_MODEL_NAMES:
+            return OMNI_MODEL_NAMES[m.lower()]
+        raise ValueError(f"Unknown Kling Omni model '{model}' "
+                         f"(options: {', '.join(OMNI_MODEL_NAMES)})")
+
+    def _build_request(self, image_url, task_config):
+        """(route, body) for one generation.
+
+        O1 / O3 ('omni', 'omni-v3') go to ``/reference-to-video/kling`` (the
+        v3 home of the old /omniGenerate): the source image is an
+        ``image_list`` entry typed ``first_frame`` for image_type 'start', or
+        untyped (a plain reference) for 'reference'. Kling 4.0 models go to the
+        API's ``general_route`` (``/omni-video/kling``), where the image is
+        ``first_frame`` / ``refer_image``, ``mode`` maps to ``resolution`` and
+        sound is always on (no multishot there).
+        """
+        settings = self._settings(task_config)
+        model = self._model_name(settings['model'])
+        is_start = settings['image_type'] == 'start'
+        prompt = task_config.get('prompt', '')
+        duration = int(settings['duration'])
+
+        if model in KLING_40_MODELS:
+            if model == 'kling-4.0-flash':
+                resolution = '720p'
+            else:
+                resolution = task_config.get('resolution') or MODE_RESOLUTION.get(settings['mode'], '1080p')
+            body = {
+                'model_name': model,
+                'prompt': prompt,
+                'images': [{'url': image_url,
+                            'role': 'first_frame' if is_start else 'refer_image'}],
+                'duration': duration,
+                'aspect_ratio': settings['aspect_ratio'],
+                'resolution': resolution,
+            }
+            return self.api_defs['general_route'], body
+
+        image = {'image_url': image_url}
+        if is_start:
+            image['type'] = 'first_frame'
+        body = {
+            'model_name': model,
+            'image_list': [image],
+            'mode': settings['mode'],
+            'duration': duration,
+            'aspect_ratio': settings['aspect_ratio'],
+            'sound': 'on' if settings['sound_enabled'] else 'off',
+        }
+        if prompt:
+            body['prompt'] = prompt
+        shot_type = settings['multishot_type']
+        if shot_type and shot_type != 'none':
+            body['multi_shot'] = True
+            body['shot_type'] = shot_type
+            shots = (task_config.get('multishot_df') or {}).get('data') or []
+            if shots:
+                body['multi_prompt'] = [
+                    {'index': i, 'prompt': row[0], 'duration': int(row[1])}
+                    for i, row in enumerate(shots, 1)
+                ]
+        return REFERENCE_ROUTE, body
+
+    def _general_api_call(self, file_path, task_config, attempt):
+        """Run one Kling Omni job through the general API.
+
+        Returns the same (url, video_dict, video_id, task_id, error) tuple the
+        old /omniGenerate endpoint did, so _handle_result is unchanged.
+        """
+        route, body = self._build_request(self._media_url(file_path), task_config)
+        try:
+            data = self._call_general_api(route, body)
+        except GeneralAPIError as e:
+            reason = f"{e.error_code}: {e}" if e.error_code else str(e)
+            return None, None, None, e.vendor_task_id, reason
+        return data.get('video_url'), None, data.get('video_id'), data.get('vendor_task_id'), None
 
     def _handle_result(self, result, file_path, task_config, output_folder,
                        metadata_folder, base_name, file_name, start_time, attempt):

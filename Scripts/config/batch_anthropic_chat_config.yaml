@@ -1,0 +1,29 @@
+# Anthropic Chat Configuration (general API /chat/anthropic)
+project: 其他
+design_link: ''
+source_video_link: 
+generation_count: 1
+output_folder: Media Files/Anthropic Chat/1126 Sample
+default_payload:
+  model: claude-opus-5-5
+  params:
+    max_tokens: 1024
+    messages:
+    - role: user
+      content: Write a one-sentence tagline for a video editing app.
+tasks:
+- style_name: Sample
+# Comments and documentation
+comments:
+  about: |
+    Anthropic Chat: **Claude.** params is the body of the [Messages API](https://platform.claude.com/docs/en/api/messages) without model; max_tokens is required. temperature, top_p and top_k are not accepted, and beta features are not available.
+    Runs /chat/anthropic on the testbed's general API ({testbed}/home/ /call_api),
+    billed to `project`. Each task × generation_count is one job named
+    <style_name>-<n>; outputs go to output_folder/Generated_Output.
+  payload: |
+    Request body = default_payload, overridden by each task's payload.
+    A task's prompt fills payload.prompt. Media fields take an http(s) URL,
+    or a local path once the testbed supports uploads.
+    Fields:
+      model (string, required): The vendor's model id, e.g. gemini-2.5-flash, gpt-5-mini, claude-opus-5-5.
+      params (object, required): The vendor's request body, forwarded as is.

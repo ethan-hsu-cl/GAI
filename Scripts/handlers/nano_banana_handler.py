@@ -1,9 +1,80 @@
 """Nano Banana API Handler - Gemini multi-image generation."""
+import base64
 from pathlib import Path
 from gradio_client import handle_file
 import time
 from datetime import datetime
-from .image_generation_base import BaseImageGenerationHandler
+from .image_generation_base import BaseImageGenerationHandler, keep_if_valid
+
+# v3 /image-generation/google (see the route's schema).
+GOOGLE_V3_MODELS = (
+    'gemini-2.5-flash-image', 'gemini-3-pro-image', 'gemini-3.1-flash-image',
+    'gemini-3.1-flash-lite-image', 'gemini-nano-banana-2.1',
+)
+GOOGLE_V3_MAX_IMAGES = {'gemini-2.5-flash-image': 3}
+GOOGLE_V3_ASPECT_RATIOS = (
+    'auto', '1:1', '2:3', '3:2', '3:4', '4:3', '4:5', '5:4', '9:16', '16:9', '21:9',
+)
+
+
+def google_model_name(model):
+    """Config model ('gemini-3-pro-image-preview', …) -> v3 enum value
+    ('gemini-3-pro-image', …): the v3 names drop the '-preview' suffix."""
+    m = str(model).strip()
+    return m[:-len('-preview')] if m.endswith('-preview') else m
+
+
+def build_google_payload(*, model, prompt, resolution, aspect_ratio, image_urls, logger):
+    """Request body for v3 ``/image-generation/google``.
+
+    ``resolution`` is only honoured by gemini-3-pro-image, so it is sent for
+    that model only.
+    """
+    model = google_model_name(model)
+    if model not in GOOGLE_V3_MODELS:
+        logger.warning(f" ⚠️ model={model!r} is not a v3 Gemini image model "
+                       f"({list(GOOGLE_V3_MODELS)}); sending it anyway")
+    payload = {'prompt': prompt, 'model': model}
+    if image_urls:
+        limit = GOOGLE_V3_MAX_IMAGES.get(model, 14)
+        if len(image_urls) > limit:
+            logger.warning(f" ⚠️ {len(image_urls)} input images; {model} takes {limit}, sending the first {limit}")
+        payload['image_urls'] = list(image_urls)[:limit]
+    if model == 'gemini-3-pro-image':
+        keep_if_valid(payload, 'resolution', str(resolution), ('1K', '2K', '4K'), logger)
+    keep_if_valid(payload, 'aspect_ratio', str(aspect_ratio), GOOGLE_V3_ASPECT_RATIOS, logger)
+    return payload
+
+
+def _fetch_as_base64(url, processor):
+    """Download ``url`` and return ``image/<ext>;base64,<data>``."""
+    import tempfile
+    ext = Path(url.split('?')[0]).suffix.lstrip('.').lower() or 'png'
+    ext = 'jpeg' if ext == 'jpg' else ext
+    with tempfile.TemporaryDirectory() as tmp:
+        dest = Path(tmp) / f"image.{ext}"
+        if not processor.download_file(url, dest):
+            raise IOError(f"download failed: {url}")
+        return f"image/{ext};base64," + base64.b64encode(dest.read_bytes()).decode()
+
+
+def google_parts_as_base64(data, processor):
+    """The v3 google job output's ``parts`` in the old /nano_banana
+    response_data shape: Image parts carry base64 (a URL is downloaded and
+    encoded, a ``data:`` URL is unwrapped), Text parts pass through."""
+    parts = []
+    for part in (data or {}).get('parts') or []:
+        if not isinstance(part, dict):
+            continue
+        item = dict(part)
+        value = item.get('data')
+        if item.get('type') == 'Image' and isinstance(value, str):
+            if value.startswith(('http://', 'https://')):
+                item['data'] = _fetch_as_base64(value, processor)
+            elif value.startswith('data:'):
+                item['data'] = value[len('data:'):]
+        parts.append(item)
+    return parts
 
 
 class NanoBananaHandler(BaseImageGenerationHandler):
@@ -40,6 +111,33 @@ class NanoBananaHandler(BaseImageGenerationHandler):
         """
         model = task_config.get('model', self.DEFAULT_MODEL)
         resolution = str(task_config.get('resolution') or '1K')
+
+        paths, aspect_ratio = self._select_image_paths(file_path, task_config)
+        if paths is None:
+            return (None, "No images selected", [])
+        images_list = [handle_file(p) for p in paths]
+
+        max_images = self.MODEL_MAX_IMAGES.get(model, self.DEFAULT_MAX_IMAGES)
+        self.logger.debug(f" 📷 Sending {len(images_list)} images (max {max_images} for {model})")
+        self.logger.debug(f" 📐 Using aspect ratio: {aspect_ratio}")
+
+        return self.client.predict(
+            prompt=task_config['prompt'],
+            model=model,
+            images=images_list,
+            resolution=resolution,
+            aspect_ratio=aspect_ratio,
+            api_name=self.api_defs['api_name']
+        )
+
+    def _select_image_paths(self, file_path, task_config):
+        """Pick the input images for one call (sources first, references
+        appended after them) and record them on ``task_config`` for metadata.
+
+        Returns:
+            tuple: ``(list[str] paths, aspect_ratio)``, or ``(None, None)`` when
+            random source selection yielded no images.
+        """
         use_random_source = task_config.get('use_random_source_selection', False)
         text_to_image = task_config.get('text_to_image', False)
 
@@ -47,7 +145,7 @@ class NanoBananaHandler(BaseImageGenerationHandler):
             # No source image — generate from the prompt alone. Reference images
             # (if any) are still sent so they can guide the generation.
             ref_image_paths = task_config.get('_reference_images', [])
-            images_list = [handle_file(str(ref)) for ref in ref_image_paths]
+            paths = [str(ref) for ref in ref_image_paths]
             task_config['_call_all_images'] = list(ref_image_paths)
             task_config['_call_additional_images'] = []
             if ref_image_paths:
@@ -70,51 +168,55 @@ class NanoBananaHandler(BaseImageGenerationHandler):
             selected_images = self._get_random_source_selection(task_config, iteration_index)
             if not selected_images:
                 self.logger.error(" ❌ No images selected for API call")
-                return (None, "No images selected", [])
+                return None, None
 
             task_config['_call_all_images'] = [str(img) for img in selected_images]
             task_config['_call_additional_images'] = []
 
-            images_list = [handle_file(str(img)) for img in selected_images]
+            paths = [str(img) for img in selected_images]
 
             ref_image_paths = task_config.get('_reference_images', [])
             if ref_image_paths:
-                images_list = images_list + [handle_file(str(ref)) for ref in ref_image_paths]
+                paths = paths + [str(ref) for ref in ref_image_paths]
                 task_config['_call_all_images'] = [str(img) for img in selected_images] + ref_image_paths
                 self.logger.info(f" 📎 Appended {len(ref_image_paths)} reference images after sources")
 
-            self.logger.info(f" 📷 Sending {len(images_list)} images to API: {[img.name for img in selected_images]}")
+            self.logger.info(f" 📷 Sending {len(paths)} images to API: {[img.name for img in selected_images]}")
             aspect_ratio = str(self._get_aspect_ratio(selected_images[0], task_config))
         else:
             additional_imgs = self._get_additional_images(file_path, task_config)
             task_config['_call_additional_images'] = additional_imgs
             task_config['_call_all_images'] = [str(file_path)] + additional_imgs
 
-            images_list = [handle_file(str(file_path))]
-            for img_path in additional_imgs:
-                if img_path:
-                    images_list.append(handle_file(img_path))
+            paths = [str(file_path)] + [str(p) for p in additional_imgs if p]
 
             ref_image_paths = task_config.get('_reference_images', [])
             if ref_image_paths:
-                images_list = images_list + [handle_file(str(ref)) for ref in ref_image_paths]
+                paths = paths + [str(ref) for ref in ref_image_paths]
                 task_config['_call_all_images'] = [str(file_path)] + additional_imgs + ref_image_paths
                 self.logger.info(f" 📎 Appended {len(ref_image_paths)} reference images after sources")
 
             aspect_ratio = str(self._get_aspect_ratio(file_path, task_config))
 
-        max_images = self.MODEL_MAX_IMAGES.get(model, self.DEFAULT_MAX_IMAGES)
-        self.logger.debug(f" 📷 Sending {len(images_list)} images (max {max_images} for {model})")
-        self.logger.debug(f" 📐 Using aspect ratio: {aspect_ratio}")
+        return paths, aspect_ratio
 
-        return self.client.predict(
+    def _build_general_payload(self, task_config, image_urls, aspect_ratio):
+        """Request body for v3 ``/image-generation/google``."""
+        return build_google_payload(
+            model=task_config.get('model', self.DEFAULT_MODEL),
             prompt=task_config['prompt'],
-            model=model,
-            images=images_list,
-            resolution=resolution,
+            resolution=str(task_config.get('resolution') or '1K'),
             aspect_ratio=aspect_ratio,
-            api_name=self.api_defs['api_name']
+            image_urls=image_urls,
+            logger=self.logger,
         )
+
+    def _general_result(self, data, error):
+        """The old ``(response_id, error_msg, response_data)`` tuple, with every
+        Image part's data as base64 (what ``save_nano_responses`` decodes)."""
+        if error:
+            return None, error, []
+        return (data or {}).get('id'), None, google_parts_as_base64(data, self.processor)
 
     def _handle_result(self, result, file_path, task_config, output_folder,
                        metadata_folder, base_name, file_name, start_time, attempt):

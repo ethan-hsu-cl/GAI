@@ -5,6 +5,7 @@ import time
 import shutil
 from datetime import datetime
 from .base_handler import BaseAPIHandler
+from .seedance_ttv_handler import build_seedance_payload, run_seedance_general
 
 
 class SeedanceI2vHandler(BaseAPIHandler):
@@ -128,6 +129,13 @@ class SeedanceI2vHandler(BaseAPIHandler):
             api_name=self.api_defs["api_name"]
         )
 
+    def _general_api_call(self, file_path, task_config, attempt):
+        """Run one Seedance image-to-video job on the general API: the source
+        image is the first frame. Same result shape as _make_api_call."""
+        image_url = self._media_url(file_path)
+        return run_seedance_general(
+            self, build_seedance_payload(self, task_config, first_frame_url=image_url))
+
     def _handle_result(self, result, file_path, task_config, output_folder,
                        metadata_folder, base_name, file_name, start_time, attempt):
         """Handle Seedance I2V API result.
@@ -188,7 +196,13 @@ class SeedanceI2vHandler(BaseAPIHandler):
         output_path = Path(output_folder) / output_filename
         video_saved = False
 
-        if output_video and isinstance(output_video, dict) and 'video' in output_video:
+        if output_video and isinstance(output_video, dict) and output_video.get('url') \
+                and not output_video.get('video'):
+            # General API: the vendor URL rather than a local Gradio file
+            if self.processor.download_file(output_video['url'], output_path):
+                video_saved = True
+                self.logger.info(f"   ✅ Generated: {output_path.name}")
+        elif output_video and isinstance(output_video, dict) and 'video' in output_video:
             local_path = Path(output_video['video'])
             if local_path.exists():
                 shutil.copy2(local_path, output_path)

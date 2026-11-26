@@ -1,0 +1,36 @@
+# PixVerse Reference to Video Configuration (general API /reference-to-video/pixverse)
+project: 其他
+design_link: ''
+source_video_link: 
+generation_count: 1
+output_folder: Media Files/PixVerse Reference to Video/1126 Sample
+default_payload:
+  model: 'v5'
+  quality: '540p'
+  aspect_ratio: '16:9'
+tasks:
+- style_name: Sample
+  prompt: |
+    The subjects from the reference images meet in a sunny park.
+# Comments and documentation
+comments:
+  about: |
+    PixVerse Reference to Video: **PixVerse Fusion.**
+    Runs /reference-to-video/pixverse on the testbed's general API ({testbed}/home/ /call_api),
+    billed to `project`. Each task × generation_count is one job named
+    <style_name>-<n>; outputs go to output_folder/Generated_Video.
+  payload: |
+    Request body = default_payload, overridden by each task's payload.
+    A task's prompt fills payload.prompt. Media fields take an http(s) URL,
+    or a local path once the testbed supports uploads.
+    Fields:
+      model (string, required)
+      prompt (string, required)
+      duration (integer; range 0..)
+      quality (string, required)
+      aspect_ratio (string, required)
+      reference_mode (string)
+      references (array)
+      video_references (array)
+      seed (integer)
+      generate_audio_switch (boolean)

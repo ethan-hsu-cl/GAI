@@ -1,0 +1,46 @@
+# BFL Image Generation Configuration (general API /image-generation/bfl)
+project: 其他
+design_link: ''
+source_video_link: 
+generation_count: 1
+output_folder: Media Files/BFL Image Generation/1126 Sample
+default_payload:
+  model: flux-2-pro
+  output_format: png
+  safety_tolerance: 2
+  prompt_upsampling: false
+  width: 1024
+  height: 1024
+  aspect_ratio: "1:1"
+tasks:
+- style_name: Sample
+  prompt: |
+    a red apple on a wooden table, soft natural light
+  payload:
+    input_image: []
+# Comments and documentation
+comments:
+  about: |
+    BFL Image Generation: **Flux.**
+    Runs /image-generation/bfl on the testbed's general API ({testbed}/home/ /call_api),
+    billed to `project`. Each task × generation_count is one job named
+    <style_name>-<n>; outputs go to output_folder/Generated_Output.
+  payload: |
+    Request body = default_payload, overridden by each task's payload.
+    A task's prompt fills payload.prompt. Media fields take an http(s) URL,
+    or a local path once the testbed supports uploads.
+    Fields:
+      model (string, required; one of flux-2-pro | flux-2-flex | flux-3-image | flux-3-image-klein)
+      prompt (string, required)
+      input_image (array; media: http(s) URL or a local file path): URLs of input images (use the /assets/upload endpoint to publish them first). At most 8 for FLUX.2 and 10 for the FLUX 3 models, which receive the URLs as-is (…
+      output_format (string; one of jpeg | png; default jpeg): FLUX.2 and flux-3-image-klein; ignored by flux-3-image.
+      safety_tolerance (integer; range 0..5): 0 = strictest. Maximum 5 for FLUX.2 and 4 for the FLUX 3 models. Omitted, BFL's default applies.
+      prompt_upsampling (boolean; default True): Only applies to flux-2-flex.
+      width (integer; default 0): 0 → derive from aspect_ratio. FLUX.2: otherwise a multiple of 16 and ≥ 64; width × height ≤ 4,194,304. flux-3-image: width and height are both 0 or both 256–62…
+      height (integer; default 0): 0 → derive from aspect_ratio. FLUX.2: otherwise a multiple of 16 and ≥ 64; width × height ≤ 4,194,304. flux-3-image: width and height are both 0 or both 256–62…
+      aspect_ratio (string; one of 1:1 | 2:3 | 3:2 | 3:4 | 4:3 | 4:5 | 5:4 | 9:16 | 16:9 | 21:9 | auto | 2:1 | 7:5 | 5:7 | 1:2 | 9:21): No default is applied by the backend. FLUX.2: 1:1 2:3 3:2 3:4 4:3 4:5 5:4 9:16 16:9 21:9 auto. FLUX 3 models: auto 21:9 2:1 16:9 3:2 7:5 4:3 5:4 1:1 4:5 3:4 5:…
+      resolution (string; one of 768sq | 1k | 1.5k | 2k | 4k | match_input): FLUX 3 models only. flux-3-image: BFL default 1k; match_input needs at least one input image. flux-3-image-klein: no match_input; omitted means 1k, or the firs…
+      grounding (boolean): flux-3-image only (BFL default true).
+      guidance (number; default 5; range 1.5..10): Only applies to flux-2-flex.
+      steps (integer; range 1..50): flux-2-flex (1–50, default 50) and flux-3-image-klein (1–16, BFL default 16).
+      seed (integer): FLUX.2 and flux-3-image-klein (0–4294967295). FLUX.2: omit or 0 for a random seed; Klein: omit for a random seed.

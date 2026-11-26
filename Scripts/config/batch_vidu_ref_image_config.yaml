@@ -1,0 +1,31 @@
+# Vidu Reference to Image Configuration (general API /reference-to-image/vidu)
+project: 其他
+design_link: ''
+source_video_link: 
+generation_count: 1
+output_folder: Media Files/Vidu Reference to Image/1126 Sample
+default_payload:
+  model: 'viduq2'
+tasks:
+- style_name: Sample
+  prompt: |
+    The person from the reference image sitting in a cozy cafe, warm afternoon light.
+  payload:
+    image_urls: []
+# Comments and documentation
+comments:
+  about: |
+    Vidu Reference to Image: result.data holds image_urls and vendor_task_id.
+    Runs /reference-to-image/vidu on the testbed's general API ({testbed}/home/ /call_api),
+    billed to `project`. Each task × generation_count is one job named
+    <style_name>-<n>; outputs go to output_folder/Generated_Output.
+  payload: |
+    Request body = default_payload, overridden by each task's payload.
+    A task's prompt fills payload.prompt. Media fields take an http(s) URL,
+    or a local path once the testbed supports uploads.
+    Fields:
+      model (string, required)
+      image_urls (array, required; media: http(s) URL or a local file path)
+      prompt (string, required)
+      aspect_ratio (string)
+      resolution (string)

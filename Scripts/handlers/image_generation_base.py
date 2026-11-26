@@ -24,6 +24,7 @@ from datetime import datetime
 from PIL import Image
 from gradio_client import handle_file
 
+from core.general_api import GeneralAPIError
 from core.path_utils import name_room, fit_name, SUFFIX_ROOM
 from .base_handler import BaseAPIHandler
 
@@ -116,6 +117,51 @@ def build_selection_plan(source_images, task_config, model_max,
         selection_plan.append(sorted(selected, key=lambda x: x.name.lower()))
 
     return selection_plan, selection_mode
+
+
+def as_image_entry(item, mime_type=None):
+    """One generated image from a v3 job output as something
+    ``_save_one_output`` can save: an http(s) URL is kept, raw base64 becomes
+    a ``data:`` URL (so the file keeps its real extension)."""
+    if not isinstance(item, str) or not item:
+        return item
+    if item.startswith(('http://', 'https://', 'data:')):
+        return item
+    return f"data:{mime_type or 'image/png'};base64,{item}"
+
+
+def general_image_entries(data):
+    """Image entries from a v3 image-generation job output.
+
+    Handles the shapes the routes return: OpenAI ``{"mime_type", "data": [...]}``,
+    BytePlus ``{"urls": [...], "images": [{"url"}...]}``, and a bare list.
+    Entries are URLs or base64 (returned as ``data:`` URLs).
+    """
+    if isinstance(data, list):
+        return [as_image_entry(x) for x in data if x]
+    if not isinstance(data, dict):
+        return []
+    mime = data.get('mime_type')
+    for key in ('data', 'urls'):
+        items = data.get(key)
+        if isinstance(items, list) and items:
+            return [as_image_entry(x, mime) for x in items if x]
+    images = data.get('images')
+    if isinstance(images, list):
+        return [as_image_entry(i.get('url')) for i in images if isinstance(i, dict) and i.get('url')]
+    return []
+
+
+def keep_if_valid(payload, key, value, allowed, logger, what=None):
+    """Set ``payload[key] = value`` when ``value`` is in ``allowed``; otherwise
+    warn and leave it out so the route falls back to its default."""
+    if value is None or value == '':
+        return
+    if value in allowed:
+        payload[key] = value
+    else:
+        logger.warning(f" ⚠️ {what or key}={value!r} is not accepted by the v3 route "
+                       f"(allowed: {list(allowed)}); leaving it out")
 
 
 class BaseImageGenerationHandler(BaseAPIHandler):
@@ -1243,6 +1289,18 @@ class BaseImageGenerationHandler(BaseAPIHandler):
     def _build_images_payload(self, file_path, task_config):
         """Build the gradio ``images`` argument and the aspect ratio for a call.
 
+        Returns:
+            tuple: ``(images_list, aspect_ratio)``, or ``(None, None)`` when
+            random source selection yielded no images.
+        """
+        paths, aspect_ratio = self._select_image_paths(file_path, task_config)
+        if paths is None:
+            return None, None
+        return [handle_file(str(p)) for p in paths], aspect_ratio
+
+    def _select_image_paths(self, file_path, task_config):
+        """Pick the input images for one call and the aspect ratio to request.
+
         Covers the three input modes shared by the path-returning endpoints —
         text-to-image, random source selection, and the standard Source folder
         (plus Additional/) mode — and records which images went into the call on
@@ -1255,7 +1313,7 @@ class BaseImageGenerationHandler(BaseAPIHandler):
             task_config: Task configuration dictionary.
 
         Returns:
-            tuple: ``(images_list, aspect_ratio)``, or ``(None, None)`` when
+            tuple: ``(list[str] paths, aspect_ratio)``, or ``(None, None)`` when
             random source selection yielded no images.
         """
         use_random_source = task_config.get('use_random_source_selection', False)
@@ -1265,7 +1323,7 @@ class BaseImageGenerationHandler(BaseAPIHandler):
             # No source image — generate from the prompt alone. Reference images
             # (if any) are still sent so they can guide the generation.
             ref_image_paths = task_config.get('_reference_images', [])
-            images_list = [handle_file(str(ref)) for ref in ref_image_paths]
+            paths = [str(ref) for ref in ref_image_paths]
             self._current_all_images[str(file_path)] = list(ref_image_paths)
             self._current_additional_images[str(file_path)] = []
             if ref_image_paths:
@@ -1293,16 +1351,16 @@ class BaseImageGenerationHandler(BaseAPIHandler):
             self._current_all_images[str(file_path)] = [str(img) for img in selected_images]
             self._current_additional_images[str(file_path)] = []
 
-            images_list = [handle_file(str(img)) for img in selected_images]
+            paths = [str(img) for img in selected_images]
 
             ref_image_paths = task_config.get('_reference_images', [])
             if ref_image_paths:
-                images_list = [handle_file(str(ref)) for ref in ref_image_paths] + images_list
+                paths = [str(ref) for ref in ref_image_paths] + paths
                 self._current_all_images[str(file_path)] = ref_image_paths + [str(img) for img in selected_images]
                 self.logger.info(f" 📎 Prepended {len(ref_image_paths)} reference images")
 
             self.logger.info(
-                f" 📷 Sending {len(images_list)} images to API: {[img.name for img in selected_images]}"
+                f" 📷 Sending {len(paths)} images to API: {[img.name for img in selected_images]}"
             )
             aspect_ratio = str(self._get_aspect_ratio(selected_images[0], task_config))
         else:
@@ -1310,20 +1368,61 @@ class BaseImageGenerationHandler(BaseAPIHandler):
             self._current_additional_images[str(file_path)] = additional_imgs
             self._current_all_images[str(file_path)] = [str(file_path)] + additional_imgs
 
-            images_list = [handle_file(str(file_path))]
-            for img_path in additional_imgs:
-                if img_path:
-                    images_list.append(handle_file(img_path))
+            paths = [str(file_path)] + [str(p) for p in additional_imgs if p]
 
             ref_image_paths = task_config.get('_reference_images', [])
             if ref_image_paths:
-                images_list = [handle_file(str(ref)) for ref in ref_image_paths] + images_list
+                paths = [str(ref) for ref in ref_image_paths] + paths
                 self._current_all_images[str(file_path)] = ref_image_paths + [str(file_path)] + additional_imgs
                 self.logger.info(f" 📎 Prepended {len(ref_image_paths)} reference images")
 
             aspect_ratio = str(self._get_aspect_ratio(file_path, task_config))
 
-        return images_list, aspect_ratio
+        return paths, aspect_ratio
+
+    # ------------------------------------------------------------------
+    # Testbed general API (v3 /image-generation/<vendor> routes)
+    # ------------------------------------------------------------------
+
+    def _param(self, task_config, name, default=None):
+        """Resolve a parameter: per-task → api_definitions api_params → default."""
+        value = task_config.get(name)
+        if value is None or value == '':
+            value = self.api_defs.get('api_params', {}).get(name, default)
+        return value
+
+    def _build_general_payload(self, task_config, image_urls, aspect_ratio):
+        """Request body for this API's v3 route. Subclasses implement it."""
+        raise NotImplementedError(f"{self.__class__.__name__} has no general API payload")
+
+    def _general_result(self, data, error):
+        """Turn the route's output ``data`` (or an error) into the tuple
+        ``_handle_result`` parses: ``(list of image entries, status_text)``."""
+        if error:
+            return [], error
+        return general_image_entries(data), ''
+
+    def _general_api_call(self, file_path, task_config, attempt):
+        """Run one image generation through the testbed's general API.
+
+        Selects the input images exactly like the old route, sends each as an
+        http(s) URL (``_media_url``), and returns the same tuple shape the old
+        gradio endpoint did so ``_handle_result`` is unchanged.
+        """
+        paths, aspect_ratio = self._select_image_paths(file_path, task_config)
+        if paths is None:
+            return self._general_result(None, "No images selected")
+        image_urls = [self._media_url(p) for p in paths]
+        payload = self._build_general_payload(task_config, image_urls, aspect_ratio)
+        route = self.api_defs['general_route']
+        shown = {k: v for k, v in payload.items() if k not in ('prompt', 'img_prompt')}
+        self.logger.info(f"   {route}: {shown}")
+        try:
+            data = self._call_general_api(route, payload)
+        except GeneralAPIError as e:
+            reason = f"{e.error_code}: {e}" if e.error_code else str(e)
+            return self._general_result(None, reason)
+        return self._general_result(data, None)
 
     def _handle_result(self, result, file_path, task_config, output_folder,
                        metadata_folder, base_name, file_name, start_time, attempt):

@@ -1,0 +1,39 @@
+# Vidu Text to Video Configuration (general API /text-to-video/vidu)
+project: 其他
+design_link: ''
+source_video_link: 
+generation_count: 1
+output_folder: Media Files/Vidu Text to Video/1126 Sample
+default_payload:
+  model: viduq2
+  aspect_ratio: "16:9"
+  duration: 5
+  resolution: 720p
+tasks:
+- style_name: Sample
+  prompt: |
+    a cat surfing a big wave at sunset, cinematic
+# Comments and documentation
+comments:
+  about: |
+    Vidu Text to Video: Vidu q1–q3 models; no off-peak mode. cover_url is set, and both URLs are valid for 24 hours.
+    Runs /text-to-video/vidu on the testbed's general API ({testbed}/home/ /call_api),
+    billed to `project`. Each task × generation_count is one job named
+    <style_name>-<n>; outputs go to output_folder/Generated_Video.
+  payload: |
+    Request body = default_payload, overridden by each task's payload.
+    A task's prompt fills payload.prompt. Media fields take an http(s) URL,
+    or a local path once the testbed supports uploads.
+    Fields:
+      model (string, required; one of viduq1 | viduq2 | viduq3-pro | viduq3-turbo)
+      prompt (string, required): Up to 2000 characters for q1/q2 models, 20000 for q3.
+      style (string; one of general | anime): viduq1 only.
+      duration (integer; default 5; range 1..16): Seconds. viduq1 only 5; viduq2 1–10; q3 1–16.
+      seed (integer): Omit or 0 for a random seed.
+      aspect_ratio (string; one of 16:9 | 9:16 | 3:4 | 4:3 | 1:1; default 16:9)
+      resolution (string; one of 360p | 540p | 720p | 1080p | 2K): viduq1 only 1080p; other models default to 720p.
+      movement_amplitude (string; one of auto | small | medium | large)
+      audio (boolean): Generate the video with sound (Vidu's default is on).
+      watermark (boolean)
+      wm_position (integer; one of 1 | 2 | 3 | 4)
+      wm_url (string; media: http(s) URL or a local file path)

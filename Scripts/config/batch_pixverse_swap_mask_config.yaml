@@ -1,0 +1,24 @@
+# PixVerse Video Edit Swap Mask Configuration (general API /swap-mask/pixverse)
+project: 其他
+design_link: ''
+source_video_link: 
+generation_count: 1
+output_folder: Media Files/PixVerse Video Edit Swap Mask/1126 Sample
+default_payload: {}
+tasks:
+- style_name: Sample
+# Comments and documentation
+comments:
+  about: |
+    PixVerse Video Edit Swap Mask: **Detect PixVerse Swap Masks.** Step one of a PixVerse subject swap: returns a keyframe and one mask per subject. Pass keyframe_id and the chosen mask_ids to video-edit/pixverse.
+    Runs /swap-mask/pixverse on the testbed's general API ({testbed}/home/ /call_api),
+    billed to `project`. Each task × generation_count is one job named
+    <style_name>-<n>; outputs go to output_folder/Generated_Output.
+  payload: |
+    Request body = default_payload, overridden by each task's payload.
+    A task's prompt fills payload.prompt. Media fields take an http(s) URL,
+    or a local path once the testbed supports uploads.
+    Fields:
+      video_url (string; media: http(s) URL or a local file path)
+      source_video_id (integer; range 1..)
+      keyframe_id (integer; range 1..)

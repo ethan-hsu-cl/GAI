@@ -16,12 +16,41 @@ Everything a mode doesn't use is sent empty. Generation settings (resolution,
 ratio, duration, duration_auto, audio_out, thinking) are shared by all four and
 resolved the same way: per-task override -> config default_settings -> the
 api_definitions api_params fallback.
+
+Testbed general API (v3 routes): each handler's _general_api_call() hands
+_run_general() the (media type, URL) items its mode uses. The payload follows
+the API's general_route:
+
+    /omni-video/alibaba        Wan 3.0 (wan3.0-video) - the same model as the
+                               old /wan_v3 route; one route, the mode is set
+                               by media[].type, exactly like the old one
+    /<task>/alibaba-wan        Wan 2.7 per-task routes (t2v / i2v / r2v /
+                               videoedit) - a different, older model; settings
+                               it has no field for (audio_out, thinking,
+                               ratio 'adaptive', 480P, duration_auto) are left
+                               out
 """
 from pathlib import Path
 import shutil
 from datetime import datetime
 from gradio_client import handle_file
+from core.general_api import GeneralAPIError
 from .base_handler import BaseAPIHandler
+
+# v3 route prefix of the Wan 3.0 model (the old /wan_v3 route's model)
+WAN_OMNI_PREFIX = '/omni-video/'
+# Wan 2.7 per-task route -> (payload key of the single input, accepts ratio,
+# duration range)
+WAN27_ROUTES = {
+    '/text-to-video/alibaba-wan': (None, True, (2, 15)),
+    '/image-to-video/alibaba-wan': ('image_url', False, (2, 15)),
+    '/reference-to-video/alibaba-wan': ('media', True, (2, 15)),
+    '/video-edit/alibaba-wan': ('video_url', True, (2, 10)),
+}
+WAN27_RESOLUTIONS = {'720P', '1080P'}
+WAN27_RATIOS = {'16:9', '9:16', '1:1', '4:3', '3:4'}
+WAN27_MAX_REF_MEDIA = 5          # reference images + videos on /reference-to-video
+WAN27_MAX_EDIT_REFS = 4          # reference images on /video-edit
 
 
 class WanV3BaseHandler(BaseAPIHandler):
@@ -132,6 +161,121 @@ class WanV3BaseHandler(BaseAPIHandler):
             thinking=settings['thinking'],
             api_name=self.api_defs['api_name']
         )
+
+    # ------------------------------------------------------------------
+    # Testbed general API (v3 routes)
+    # ------------------------------------------------------------------
+    def _build_general_payload(self, task_config, media):
+        """Request body for this API's general_route.
+
+        Args:
+            task_config: Task configuration dictionary (prompt + overrides).
+            media: List of (type, url) pairs, type one of 'first_frame',
+                'last_frame', 'reference_image', 'reference_video'.
+
+        Returns:
+            dict: JSON body for the route.
+        """
+        route = self.api_defs['general_route']
+        if route.startswith(WAN_OMNI_PREFIX):
+            return self._omni_payload(task_config, media)
+        if route in WAN27_ROUTES:
+            return self._wan27_payload(route, task_config, media)
+        raise ValueError(f"No Wan payload builder for general_route {route}")
+
+    def _omni_payload(self, task_config, media):
+        """Wan 3.0 /omni-video/alibaba body: every old /wan_v3 setting has a field."""
+        s = self._settings(task_config)
+        images = [m for m in media if m[0] == 'reference_image'][:self.MAX_GALLERY_IMAGES]
+        videos = [m for m in media if m[0] == 'reference_video'][:self.MAX_GALLERY_VIDEOS]
+        frames = [m for m in media if m[0] in ('first_frame', 'last_frame')]
+        payload = {
+            'duration': -1 if s['duration_auto'] else int(s['duration']),
+            'resolution': str(s['resolution']).upper(),
+            'ratio': s['ratio'],
+            'audio': bool(s['audio_out']),
+            'enable_thinking': bool(s['thinking']),
+        }
+        prompt = (task_config.get('prompt') or '').strip()
+        if prompt:
+            payload['prompt'] = prompt
+        items = frames + images + videos
+        if items:
+            payload['media'] = [{'type': t, 'url': u} for t, u in items]
+        return payload
+
+    def _wan27_payload(self, route, task_config, media):
+        """Wan 2.7 per-task route body (t2v / i2v / r2v / videoedit).
+
+        Only fields the route takes are sent: ratio 'adaptive' and 480P have no
+        Wan 2.7 value and are left to the model default, as are audio_out and
+        thinking (no such fields; on video-edit audio_out picks audio_setting).
+        """
+        s = self._settings(task_config)
+        input_key, takes_ratio, (lo, hi) = WAN27_ROUTES[route]
+        payload = {}
+        prompt = (task_config.get('prompt') or '').strip()
+        if prompt:
+            payload['prompt'] = prompt
+        if task_config.get('negative_prompt'):
+            payload['negative_prompt'] = task_config['negative_prompt']
+
+        resolution = str(s['resolution']).upper()
+        if resolution in WAN27_RESOLUTIONS:
+            payload['resolution'] = resolution
+        else:
+            self.logger.warning(f" ⚠️ Wan 2.7 has no {resolution}; using the model default")
+        if takes_ratio and s['ratio'] in WAN27_RATIOS:
+            payload['ratio'] = s['ratio']
+
+        is_edit = input_key == 'video_url'
+        if s['duration_auto']:
+            if is_edit:
+                payload['duration'] = 0           # keep the source length
+        else:
+            duration = int(s['duration'])
+            clamped = min(max(duration, lo), hi)
+            if clamped != duration:
+                self.logger.warning(f" ⚠️ Wan 2.7 duration is {lo}-{hi}s; sending {clamped}s")
+            payload['duration'] = clamped
+
+        if input_key == 'image_url':
+            frames = dict(m for m in media if m[0] in ('first_frame', 'last_frame'))
+            payload['image_url'] = frames['first_frame']
+            if 'last_frame' in frames:
+                payload['last_frame_url'] = frames['last_frame']
+        elif input_key == 'video_url':
+            payload['video_url'] = next(u for t, u in media if t == 'reference_video')
+            refs = [u for t, u in media if t == 'reference_image'][:WAN27_MAX_EDIT_REFS]
+            if refs:
+                payload['reference_image_urls'] = refs
+            payload['audio_setting'] = 'auto' if s['audio_out'] else 'origin'
+        elif input_key == 'media':
+            refs = [m for m in media if m[0] in ('reference_image', 'reference_video')]
+            if len(refs) > WAN27_MAX_REF_MEDIA:
+                self.logger.warning(
+                    f" ⚠️ Wan 2.7 takes {WAN27_MAX_REF_MEDIA} reference items; "
+                    f"dropping {len(refs) - WAN27_MAX_REF_MEDIA}")
+            payload['media'] = [{'type': t, 'url': u} for t, u in refs[:WAN27_MAX_REF_MEDIA]]
+        return payload
+
+    def _run_general(self, task_config, media):
+        """Run one job on the general API.
+
+        Returns the same (video, task_id) tuple the old /wan_v3 route did - the
+        video as its URL, which _save_video downloads - so _handle_result is
+        unchanged. A failed job (moderation, vendor error) is raised, so the
+        normal failure path records its reason in the metadata.
+        """
+        payload = self._build_general_payload(task_config, media)
+        try:
+            data = self._call_general_api(self.api_defs['general_route'], payload)
+        except GeneralAPIError as e:
+            parts = [p for p in (e.error_code, str(e)) if p]
+            if e.vendor_task_id:
+                parts.append(f"vendor_task_id={e.vendor_task_id}")
+            raise GeneralAPIError(': '.join(parts), e.error_code, e.vendor_task_id) from e
+        return data.get('video_url'), data.get('vendor_task_id')
 
     @staticmethod
     def _parse_wan_v3_result(result):

@@ -4,7 +4,25 @@ from gradio_client import handle_file
 import time
 import shutil
 from PIL import Image
+from core.general_api import GeneralAPIError
 from .base_handler import BaseAPIHandler
+
+# v3 /image-to-video/kling model families (see the route's description).
+KLING_V2_MODELS = {'kling-3.0-turbo', 'kling-4.0', 'kling-4.0-flash'}
+KLING_OMNI_MODELS = {'kling-video-o1', 'kling-v3-omni'}
+KLING_SOUND_MODELS = {'kling-v2-6', 'kling-v3'} | KLING_OMNI_MODELS
+
+
+def kling_model_name(version):
+    """Config model_version ('v2.1', 'v2.0-master', 'v3', …) -> v3 model_name
+    ('kling-v2-1', 'kling-v2-master', 'kling-v3', …). Values already in
+    'kling-…' form pass through."""
+    v = str(version).strip()
+    if v.startswith('kling-'):
+        return v
+    v = v.lstrip('vV').replace('.', '-')
+    v = v.replace('2-0-master', '2-master')
+    return f'kling-v{v}'
 
 
 def predict_image_to_video(client, image_path, *, prompt, mode='std', duration=5,
@@ -81,7 +99,7 @@ class KlingHandler(BaseAPIHandler):
                                self.config.get('model_version', 'v2.1'))
 
     def _make_api_call(self, file_path, task_config, attempt):
-        """Make Kling API call."""
+        """Make Kling API call (old /Image2Video route)."""
         return predict_image_to_video(
             self.client,
             file_path,
@@ -98,6 +116,62 @@ class KlingHandler(BaseAPIHandler):
             resolution=task_config.get('resolution', '720p'),
             api_name=self.api_defs['api_name']
         )
+
+    def _build_payload(self, image_url, task_config):
+        """Request body for the v3 ``/image-to-video/kling`` route.
+
+        Fields a model doesn't take are left out rather than sent empty: the
+        route rejects e.g. ``cfg_scale`` on v2.x and ``resolution`` on anything
+        but the turbo / 4.0 models.
+        """
+        model = kling_model_name(self._resolve_model(task_config))
+        payload = {
+            'model_name': model,
+            'image_url': image_url,
+            'prompt': task_config['prompt'],
+            'duration': int(task_config.get('duration', 5)),
+        }
+        is_v2 = model in KLING_V2_MODELS          # kling-3.0-turbo / 4.0 / 4.0-flash
+        is_omni = model in KLING_OMNI_MODELS
+        if not is_v2 and '-master' not in model:
+            payload['mode'] = task_config.get('mode', 'std')
+        if not is_v2 and not is_omni and task_config.get('negative_prompt'):
+            payload['negative_prompt'] = task_config['negative_prompt']
+        if model.startswith('kling-v1'):
+            payload['cfg_scale'] = task_config.get('cfg', 0.5)
+        if model in KLING_SOUND_MODELS:
+            payload['sound'] = 'on' if task_config.get('sound_enabled') else 'off'
+        if is_v2:
+            payload['resolution'] = task_config.get('resolution', '720p')
+        if is_omni and task_config.get('aspect_ratio'):
+            payload['aspect_ratio'] = task_config['aspect_ratio']
+
+        shots = (task_config.get('multishot_df') or {}).get('data') or []
+        shot_type = task_config.get('multishot_type', 'none')
+        if shot_type and shot_type != 'none':
+            payload['multi_shot'] = True
+            payload['shot_type'] = shot_type
+            if shots:
+                payload['multi_prompt'] = [
+                    {'index': i, 'prompt': row[0], 'duration': int(row[1])}
+                    for i, row in enumerate(shots, 1)
+                ]
+        return payload
+
+    def _general_api_call(self, file_path, task_config, attempt):
+        """Run one Kling image-to-video job through the general API.
+
+        Returns the same (url, video_dict, video_id, task_id, error) tuple the
+        old /Image2Video endpoint did, so _handle_result is unchanged.
+        """
+        image_url = self._media_url(file_path)
+        payload = self._build_payload(image_url, task_config)
+        try:
+            data = self._call_general_api(self.api_defs['general_route'], payload)
+        except GeneralAPIError as e:
+            reason = f"{e.error_code}: {e}" if e.error_code else str(e)
+            return None, None, None, e.vendor_task_id, reason
+        return data.get('video_url'), None, data.get('video_id'), data.get('vendor_task_id'), None
     
     def _handle_result(self, result, file_path, task_config, output_folder, 
                       metadata_folder, base_name, file_name, start_time, attempt):

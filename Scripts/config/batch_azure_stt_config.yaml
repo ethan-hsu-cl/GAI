@@ -1,0 +1,29 @@
+# Microsoft Azure Speech to Text Configuration (general API /speech-to-text/microsoft-azure)
+project: 其他
+design_link: ''
+source_video_link: 
+generation_count: 1
+output_folder: Media Files/Microsoft Azure Speech to Text/1126 Sample
+default_payload:
+  locale: en-US
+  max_speakers: 2
+tasks:
+- style_name: Sample
+  payload:
+    audio_url: ''
+# Comments and documentation
+comments:
+  about: |
+    Microsoft Azure Speech to Text: **Azure Fast Transcription.** Transcribes audio (up to 100 MB) with Azure Speech fast transcription.
+    Runs /speech-to-text/microsoft-azure on the testbed's general API ({testbed}/home/ /call_api),
+    billed to `project`. Each task × generation_count is one job named
+    <style_name>-<n>; outputs go to output_folder/Generated_Output.
+  payload: |
+    Request body = default_payload, overridden by each task's payload.
+    A task's prompt fills payload.prompt. Media fields take an http(s) URL,
+    or a local path once the testbed supports uploads.
+    Fields:
+      audio_url (string, required; media: http(s) URL or a local file path): get_url of the uploaded audio.
+      filename (string): Original file name.
+      locale (string): Locale such as zh-TW; empty string auto-detects.
+      max_speakers (integer; range 0..35): 0 disables diarization.

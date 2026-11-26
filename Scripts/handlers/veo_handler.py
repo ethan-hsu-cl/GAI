@@ -2,7 +2,68 @@
 from pathlib import Path
 import time
 import shutil
+from core.general_api import GeneralAPIError
 from .base_handler import BaseAPIHandler
+
+
+def veo_setting(handler, task_config, key, default=None):
+    """Per-task value -> api_params in api_definitions.json -> default."""
+    if task_config.get(key) is not None:
+        return task_config[key]
+    value = handler.api_defs.get('api_params', {}).get(key)
+    return default if value is None else value
+
+
+def build_veo_payload(handler, task_config, image_url=None):
+    """Request body for the v3 ``/omni-video/google-veo`` route.
+
+    Text-to-video when ``image_url`` is None, otherwise start-frame
+    image-to-video. Empty/default-only values (negative_prompt '', seed 0 =
+    random, output_storage_uri '') are left out rather than sent empty.
+    """
+    payload = {
+        'prompt': task_config.get('prompt', '').strip(),
+        'model': veo_setting(handler, task_config, 'model_id', 'veo-3.1-generate-001'),
+        'duration_seconds': int(veo_setting(handler, task_config, 'duration_seconds', 8)),
+        'aspect_ratio': veo_setting(handler, task_config, 'aspect_ratio', '16:9'),
+        'resolution': veo_setting(handler, task_config, 'resolution', '1080p'),
+        'enhance_prompt': bool(veo_setting(handler, task_config, 'enhance_prompt', True)),
+        'generate_audio': bool(veo_setting(handler, task_config, 'generate_audio', False)),
+    }
+    if image_url:
+        payload['image_url'] = image_url
+    for key in ('person_generation', 'compression_quality', 'negative_prompt',
+                'output_storage_uri'):
+        value = veo_setting(handler, task_config, key)
+        if value:
+            payload[key] = value
+    seed = veo_setting(handler, task_config, 'seed')
+    if seed not in (None, '', 0):   # 0 means random in the old route
+        payload['seed'] = int(seed)
+    return payload
+
+
+def run_veo_general(handler, payload):
+    """Run one Veo job on the general API.
+
+    Returns the old route's (status_message, video_dict) shape: the video dict
+    carries the job-output ``url`` (the handler downloads it) instead of a
+    local Gradio file; errors and RAI-filtered results come back as an
+    "Error: ..." status, which _handle_result already treats as a failure.
+    """
+    try:
+        data = handler._call_general_api(handler.api_defs['general_route'], payload)
+    except GeneralAPIError as e:
+        reason = f"{e.error_code}: {e}" if e.error_code else str(e)
+        return f"Error: {reason}", None
+    videos = [v for v in data.get('videos') or [] if v.get('url')]
+    if not videos:
+        filtered = data.get('rai_filtered_message') or ''
+        if data.get('rai_filtered_count'):
+            return f"Error: moderation: RAI filtered {data['rai_filtered_count']} video(s). {filtered}".strip(), None
+        return f"Error: no video returned. {filtered}".strip(), None
+    status = f"Success ({data.get('operation_name', '')})".strip()
+    return status, {'url': videos[0]['url'], 'video': None, 'subtitles': None}
 
 
 class VeoHandler(BaseAPIHandler):
@@ -50,6 +111,11 @@ class VeoHandler(BaseAPIHandler):
             api_name=self.api_defs['api_name']
         )
     
+    def _general_api_call(self, file_path, task_config, attempt):
+        """Run one Veo text-to-video job on the general API (same result shape
+        as _make_api_call)."""
+        return run_veo_general(self, build_veo_payload(self, task_config))
+
     def _handle_result(self, result, file_path, task_config, output_folder, 
                       metadata_folder, base_name, file_name, start_time, attempt):
         """
@@ -92,8 +158,12 @@ class VeoHandler(BaseAPIHandler):
         output_path = Path(output_folder) / f"{base_name}_generated.mp4"
         video_saved = False
         
-        # Extract video from video_dict
-        if video_dict and isinstance(video_dict, dict) and 'video' in video_dict:
+        # Extract video from video_dict (general API: a URL; old route: a local file)
+        if video_dict and isinstance(video_dict, dict) and video_dict.get('url') and not video_dict.get('video'):
+            if self.processor.download_file(video_dict['url'], output_path):
+                video_saved = True
+                self.logger.info(f" ✅ Generated: {output_path.name}")
+        elif video_dict and isinstance(video_dict, dict) and 'video' in video_dict:
             local_path = Path(video_dict['video'])
             if local_path.exists():
                 shutil.copy2(local_path, output_path)
@@ -105,7 +175,7 @@ class VeoHandler(BaseAPIHandler):
         # Extract output URL from video_dict if available
         output_url = ''
         if video_dict and isinstance(video_dict, dict):
-            output_url = video_dict.get('url', video_dict.get('video', ''))
+            output_url = video_dict.get('url') or video_dict.get('video') or ''
         
         # Save metadata
         metadata = {

@@ -2,7 +2,10 @@
 from pathlib import Path
 import time
 import shutil
+from core.general_api import GeneralAPIError
 from .base_handler import BaseAPIHandler
+from .kling_handler import (kling_model_name, KLING_V2_MODELS, KLING_OMNI_MODELS,
+                            KLING_SOUND_MODELS)
 
 
 class KlingTTVHandler(BaseAPIHandler):
@@ -51,6 +54,58 @@ class KlingTTVHandler(BaseAPIHandler):
             api_name=self.api_defs['api_name']
         )
     
+    def _setting(self, task_config, key, default):
+        """Per-task value, else api_params, else ``default`` (as _make_api_call)."""
+        value = task_config.get(key)
+        if value is None:
+            value = self.api_defs.get('api_params', {}).get(key)
+        return default if value is None else value
+
+    def _build_payload(self, task_config):
+        """Request body for the v3 ``/text-to-video/kling`` route.
+
+        Fields a model doesn't take are left out rather than sent empty (see
+        the route's per-model rules): ``mode`` not on the -master / v2 models,
+        ``negative_prompt`` and ``cfg_scale`` only on standard models
+        (``cfg_scale`` only on v1.x), ``sound`` only on v2.6 / v3 / omni,
+        ``resolution`` only on kling-3.0-turbo / 4.0 / 4.0-flash.
+        """
+        model = kling_model_name(self._setting(task_config, 'model', 'v1.6'))
+        is_v2 = model in KLING_V2_MODELS
+        is_omni = model in KLING_OMNI_MODELS
+        payload = {
+            'model_name': model,
+            'prompt': task_config.get('prompt', ''),
+            'duration': int(self._setting(task_config, 'duration', 5)),
+            'aspect_ratio': self._setting(task_config, 'ratio', '9:16'),
+        }
+        if not is_v2 and '-master' not in model:
+            payload['mode'] = self._setting(task_config, 'mode', 'std')
+        neg = self._setting(task_config, 'neg_prompt', '')
+        if neg and not is_v2 and not is_omni:
+            payload['negative_prompt'] = neg
+        if model.startswith('kling-v1'):
+            payload['cfg_scale'] = float(self._setting(task_config, 'cfg', 0.5))
+        if model in KLING_SOUND_MODELS:
+            payload['sound'] = 'on' if self._setting(task_config, 'sound_enabled', False) else 'off'
+        if is_v2:
+            payload['resolution'] = task_config.get('resolution', '720p')
+        return payload
+
+    def _general_api_call(self, file_path, task_config, attempt):
+        """Run one Kling text-to-video job through the general API.
+
+        Returns the same (url, video_dict, video_id, task_id, error) tuple the
+        old /TextToVideo endpoint did, so _handle_result is unchanged.
+        """
+        payload = self._build_payload(task_config)
+        try:
+            data = self._call_general_api(self.api_defs['general_route'], payload)
+        except GeneralAPIError as e:
+            reason = f"{e.error_code}: {e}" if e.error_code else str(e)
+            return None, None, None, e.vendor_task_id, reason
+        return data.get('video_url'), None, data.get('video_id'), data.get('vendor_task_id'), None
+
     def _handle_result(self, result, file_path, task_config, output_folder, 
                       metadata_folder, base_name, file_name, start_time, attempt):
         """
