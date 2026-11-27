@@ -3,7 +3,7 @@
 output:
   group_tasks_by: 3
 testbed: '{testbed}/kling/'
-model_version: v2.1
+model_version: v2.6
 generation_count: 10
 schedule:
   # Time format: HH:MM (24-hour format). Leave empty to start immediately
@@ -34,7 +34,7 @@ comments:
     mode: Generation mode - 'pro' for higher quality (default)
     duration: Video duration in seconds - '5' or '10'
     cfg: 'CFG scale value (0.0-1.0) - controls how closely the generation follows the prompt. Default: 0.5'
-    model_version: Model version to use - 'v1.6', 'v1.5', 'v2.0-master', 'v2.1', 'v2.1-master', 'v2.5-turbo', 'v2.6', or 'v3'. Set globally or per task
+    model_version: Model version to use - 'v1.6', 'v1.5', 'v2.0-master', 'v2.1-master', 'v2.5-turbo', 'v2.6', or 'v3'. Set globally or per task. ('v2.1' was discontinued by Kling.)
     pairing_mode: Image pairing strategy - 'ab_naming' (default) or 'sequential'
     generation_count: 'Number of videos to generate per pair. Can be set globally (applies to all tasks) or per-task (overrides
       global). Default: 1'
