@@ -23,7 +23,7 @@ comments:
   payload: |
     Request body = default_payload, overridden by each task's payload.
     A task's prompt fills payload.prompt. Media fields take an http(s) URL,
-    or a local path once the testbed supports uploads.
+    or a local path (uploaded automatically).
     Fields:
       model (string, required; one of viduq1 | viduq2 | viduq3-pro | viduq3-turbo | dreamina-seedance-2-5-260628 | dreamina-seedance-2-5-flash-261115 | dreamina-seedance-2-0-260128 | dreamina-seedance-2-0-fast-260128 | dreamina-seedance-2-0-mini-260615): Vidu models run the Vidu effect; dreamina-seedance-* models run the Seedance (bp*) effect.
       prompt (string, required): At most 5000 characters for Vidu models; not limited for Seedance (left to PerfectCorp).

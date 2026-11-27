@@ -333,9 +333,14 @@ class I2i2vHandler(BaseAPIHandler):
         # video) goes through processor.client (the {testbed}/home/ app) and the
         # per-service Kling / Wan gradio clients are never built.
         self._use_general = self.uses_general_api(self.api_defs)
-        # str(saved frame path) → the image route's output URL, so the video
-        # step can pass the generated image straight on (no upload needed).
-        self._frame_urls = {}
+
+    # str(saved frame path) → (image route's output URL, time saved), so the
+    # video step can pass the generated image straight on instead of uploading
+    # it again. Class-level: processor.process_file builds a new handler per
+    # file, so the prefetching instance is not the one that renders the video.
+    _frame_urls = {}
+    # Output URLs are presigned for an hour; past this age, upload the frame.
+    FRAME_URL_MAX_AGE = 45 * 60
 
     def _general_api_call(self, file_path, task_config, attempt):
         """Image-gen → video-gen through the general API.
@@ -356,7 +361,11 @@ class I2i2vHandler(BaseAPIHandler):
     def _frame_url(self, image_path):
         """http(s) URL of a frame for the video step: the image route's own
         output URL when this run generated it, else an upload of the file."""
-        return self._frame_urls.get(str(image_path)) or self._media_url(image_path)
+        url, saved_at = self._frame_urls.get(str(image_path), (None, 0))
+        if url and time.time() - saved_at < self.FRAME_URL_MAX_AGE:
+            self.logger.info("   🔗 [VID] using the image route's output URL for the frame")
+            return url
+        return self._media_url(image_path)
 
     def _get_kling_client(self):
         """Lazily create the Kling Gradio client (separate testbed).
@@ -888,6 +897,7 @@ class I2i2vHandler(BaseAPIHandler):
             _, image_bytes, ext, _ = parsed
             out_path = frames_folder / f"{base_name}_image.{ext}"
             out_path.write_bytes(image_bytes)
+            self._frame_urls.pop(str(out_path), None)
             return out_path
 
         # 'path_or_url'
@@ -932,7 +942,7 @@ class I2i2vHandler(BaseAPIHandler):
         if not self.processor.download_file(download_url, out_path):
             raise RuntimeError(f"openai_image: download failed from {download_url}")
         if self._use_general and path_str.startswith(('http://', 'https://')):
-            self._frame_urls[str(out_path)] = path_str
+            self._frame_urls[str(out_path)] = (path_str, time.time())
         return out_path
 
     def _call_kling_api(self, image_path, task_config):

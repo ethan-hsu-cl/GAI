@@ -40,7 +40,7 @@
     "endpoint": "{testbed}/kling/",
     "api_name": "/VideoEffect",
     "general_route": "/video-effect/kling",
-    "use_general_api": false,
+    "use_general_api": true,
     "file_types": [
       ".jpg",
       ".jpeg",
@@ -210,7 +210,7 @@
     "endpoint": "{testbed}/kling/",
     "api_name": "/Image2Video",
     "general_route": "/image-to-video/kling",
-    "use_general_api": false,
+    "use_general_api": true,
     "file_types": [
       ".jpg",
       ".jpeg",
@@ -262,7 +262,7 @@
     "endpoint": "{testbed}/kling/",
     "api_name": "/EndFrame",
     "general_route": "/image-to-video/kling",
-    "use_general_api": false,
+    "use_general_api": true,
     "file_types": [
       ".jpg",
       ".jpeg",
@@ -337,7 +337,7 @@
     "endpoint": "{testbed}/image_generation/",
     "api_name": "/openai_image",
     "general_route": "/image-generation/openai",
-    "use_general_api": false,
+    "use_general_api": true,
     "file_types": [
       ".jpg",
       ".jpeg",
@@ -433,7 +433,7 @@
     "endpoint": "{testbed}/image_generation/",
     "api_name": "/seedream_image",
     "general_route": "/image-generation/byteplus",
-    "use_general_api": false,
+    "use_general_api": true,
     "file_types": [
       ".jpg",
       ".jpeg",
@@ -541,7 +541,7 @@
     "endpoint": "{testbed}/image_generation/",
     "api_name": "/nano_banana",
     "general_route": "/image-generation/google",
-    "use_general_api": false,
+    "use_general_api": true,
     "file_types": [
       ".jpg",
       ".jpeg",
@@ -595,7 +595,7 @@
     "endpoint": "{testbed}/video_effect/",
     "api_name": "/effect_submit_api",
     "general_route": "/video-effect/vidu",
-    "use_general_api": false,
+    "use_general_api": true,
     "file_types": [
       ".jpg",
       ".jpeg",
@@ -662,7 +662,7 @@
     "endpoint": "{testbed}/video_effect/",
     "api_name": "/submitI2V",
     "general_route": "/image-to-video/vidu",
-    "use_general_api": false,
+    "use_general_api": true,
     "file_types": [
       ".jpg",
       ".jpeg",
@@ -751,7 +751,7 @@
     "endpoint": "{testbed}/video_effect/",
     "api_name": "/reference_api",
     "general_route": "/reference-to-video/vidu",
-    "use_general_api": false,
+    "use_general_api": true,
     "file_types": [
       ".jpg",
       ".jpeg",
@@ -812,7 +812,7 @@
     "endpoint": "{testbed}/genvideo/",
     "api_name": "/submit_img2img",
     "general_route": "/image-generation/openai",
-    "use_general_api": false,
+    "use_general_api": true,
     "file_types": [
       ".jpg",
       ".jpeg",
@@ -875,7 +875,7 @@
     "endpoint": "{testbed}/video_effect/",
     "api_name": "/submit_3",
     "general_route": "/image-to-video/pixverse",
-    "use_general_api": false,
+    "use_general_api": true,
     "file_types": [
       ".jpg",
       ".jpeg",
@@ -945,7 +945,7 @@
     "endpoint": "{testbed}/video_effect/",
     "api_name": "/submit_5",
     "general_route": "/video-effect/pixverse",
-    "use_general_api": false,
+    "use_general_api": true,
     "file_types": [
       ".jpg",
       ".jpeg",
@@ -1412,7 +1412,7 @@
     "endpoint": "{testbed}/video_effect/",
     "api_name": "/motion_swap_submit",
     "general_route": "/motion-transfer/vidu",
-    "use_general_api": false,
+    "use_general_api": true,
     "file_types": {
       "image": [
         ".jpg",
@@ -1545,7 +1545,7 @@
     "endpoint": "{testbed}/kling/",
     "api_name": "/MotionControlSubmit",
     "general_route": "/motion-transfer/kling",
-    "use_general_api": false,
+    "use_general_api": true,
     "file_types": {
       "image": [
         ".jpg",
@@ -1759,7 +1759,7 @@
     "endpoint": "{testbed}/image_generation/",
     "api_name": "/i2i2v",
     "general_route": "composite",
-    "use_general_api": false,
+    "use_general_api": true,
     "file_types": [
       ".jpg",
       ".jpeg",
@@ -1887,7 +1887,7 @@
     "endpoint": "{testbed}/video_effect/",
     "api_name": "/vedit",
     "general_route": "/video-edit/alibaba-happyhorse",
-    "use_general_api": false,
+    "use_general_api": true,
     "file_types": {
       "image": [
         ".jpg",
@@ -2070,7 +2070,7 @@
     "endpoint": "{testbed}/video_effect/",
     "api_name": "/wan_v3",
     "general_route": "/omni-video/alibaba",
-    "use_general_api": false,
+    "use_general_api": true,
     "file_types": [
       ".jpg",
       ".jpeg",
@@ -2146,7 +2146,7 @@
     "endpoint": "{testbed}/video_effect/",
     "api_name": "/wan_v3",
     "general_route": "/omni-video/alibaba",
-    "use_general_api": false,
+    "use_general_api": true,
     "file_types": {
       "video": [
         ".mp4",
@@ -2225,7 +2225,7 @@
     "endpoint": "{testbed}/video_effect/",
     "api_name": "/wan_v3",
     "general_route": "/omni-video/alibaba",
-    "use_general_api": false,
+    "use_general_api": true,
     "file_types": [
       ".jpg",
       ".jpeg",
@@ -2305,7 +2305,7 @@
     "endpoint": "{testbed}/video_effect/",
     "api_name": "/wan_v3",
     "general_route": "/omni-video/alibaba",
-    "use_general_api": false,
+    "use_general_api": true,
     "file_types": [
       ".jpg",
       ".jpeg",
@@ -2385,7 +2385,7 @@
     "endpoint": "{testbed}/kling/",
     "api_name": "/omniGenerate",
     "general_route": "/omni-video/kling",
-    "use_general_api": false,
+    "use_general_api": true,
     "file_types": [
       ".jpg",
       ".jpeg",
@@ -2479,7 +2479,7 @@
     "endpoint": "{testbed}/yce/",
     "api_name": "/gen_ref_v2",
     "general_route": "/reference-to-video/perfectcorp",
-    "use_general_api": false,
+    "use_general_api": true,
     "file_types": [
       ".jpg",
       ".jpeg",

@@ -25,6 +25,22 @@ OPENAI_V3_QUALITIES = ('auto', 'low', 'medium', 'high')
 OPENAI_V3_ASPECT_RATIOS = ('auto', '1:1', '4:3', '3:4', '16:9', '9:16', '3:2', '2:3', '21:9')
 # gpt-image-1 and gpt-image-1.5 take 1K only; the others also take 2K.
 OPENAI_1K_ONLY_MODELS = ('gpt-image-1', 'gpt-image-1.5')
+# Models limited to OpenAI's three fixed sizes.
+OPENAI_FIXED_SIZE_MODELS = ('gpt-image-1', 'gpt-image-1-mini', 'gpt-image-1.5')
+
+
+def fixed_openai_size(aspect_ratio):
+    """Nearest of 1024x1024 / 1024x1536 / 1536x1024 for a 'W:H' ratio."""
+    try:
+        w, h = (float(x) for x in str(aspect_ratio).split(':'))
+    except ValueError:
+        return None
+    r = w / h
+    if r < 0.85:
+        return '1024x1536'
+    if r > 1 / 0.85:
+        return '1536x1024'
+    return '1024x1024'
 
 
 def build_openai_payload(*, model, prompt, quality, resolution, aspect_ratio,
@@ -46,9 +62,19 @@ def build_openai_payload(*, model, prompt, quality, resolution, aspect_ratio,
     }
     if quality not in OPENAI_V3_QUALITIES:
         logger.warning(f" ⚠️ quality={quality!r} not accepted; using 'auto'")
+    aspect_ratio = str(aspect_ratio)
+    if model in OPENAI_FIXED_SIZE_MODELS and aspect_ratio not in ('auto', '1:1', '2:3', '3:2'):
+        # The gpt-image-1 family only takes 1024x1024 / 1024x1536 / 1536x1024;
+        # the route turns e.g. 9:16 into 800x1424, which OpenAI rejects.
+        size = fixed_openai_size(aspect_ratio)
+        if size:
+            logger.warning(f" ⚠️ {model} has no {aspect_ratio} output; requesting size {size}")
+            payload['size'] = size
+            aspect_ratio = None
     resolutions = ('1K',) if model in OPENAI_1K_ONLY_MODELS else ('1K', '2K')
-    keep_if_valid(payload, 'resolution', str(resolution), resolutions, logger)
-    keep_if_valid(payload, 'aspect_ratio', str(aspect_ratio), OPENAI_V3_ASPECT_RATIOS, logger)
+    if 'size' not in payload:
+        keep_if_valid(payload, 'resolution', str(resolution), resolutions, logger)
+    keep_if_valid(payload, 'aspect_ratio', aspect_ratio, OPENAI_V3_ASPECT_RATIOS, logger)
     if image_urls:
         payload['input_images'] = list(image_urls)[:16]
         if len(image_urls) > 16:

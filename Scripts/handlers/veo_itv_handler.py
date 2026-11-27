@@ -171,10 +171,12 @@ class VeoItvHandler(BaseAPIHandler):
                 'processing_time_seconds': round(processing_time, 1),
                 'processing_timestamp': datetime.now().isoformat()
             }
-            self.processor.save_metadata(Path(metadata_folder), base_name, file_name, 
+            # Per-generation name, as on success, so the resume check finds it
+            gen_base_name = f"{base_name}_{task_config.get('generation_number', 1)}"
+            self.processor.save_metadata(Path(metadata_folder), gen_base_name, file_name,
                                         metadata, task_config)
             return False
-        
+
         # Get generation number for output filename
         gen_num = task_config.get('generation_number', 1)
         output_filename = f"{base_name}_{gen_num}.mp4"

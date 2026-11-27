@@ -6,7 +6,7 @@ import time
 import re
 from datetime import datetime
 from .base_handler import BaseAPIHandler
-from .pixverse_effect_handler import (pixverse_template_id, pixverse_duration,
+from .pixverse_effect_handler import (pixverse_template_id, pixverse_templates, pixverse_duration,
                                       pixverse_common_fields, pixverse_result)
 from core.path_utils import safe_path_name, name_room
 
@@ -89,6 +89,13 @@ class PixverseI2vHandler(BaseAPIHandler):
                                            task_config.get("custom_effect_id"))
         if template_id:
             payload["effect"] = template_id
+            if not payload["prompt"].strip():
+                # The route requires a non-empty prompt; effect tasks usually
+                # leave it blank, so use the template's own prompt.
+                template = pixverse_templates(self, [template_id]).get(template_id) or {}
+                payload["prompt"] = (template.get("display_prompt")
+                                     or template.get("display_name")
+                                     or task_config.get("effect") or "")
             if "sound_effect_switch" in settings or "sound_effect_switch" in task_config:
                 payload["sound_effect_switch"] = bool(
                     task_config.get("sound_effect_switch", settings.get("sound_effect_switch")))

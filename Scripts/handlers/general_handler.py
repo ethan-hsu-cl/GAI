@@ -8,8 +8,8 @@ task's ``payload``. One task × ``generation_count`` = one job each, named
 video outputs unchanged.
 
 Inputs: payload keys listed in the definition's ``media_fields`` take
-http(s) URLs. A local path there is uploaded via _media_url() (not yet
-possible on the testbed, so such a task fails with a clear reason).
+http(s) URLs. A local path there is uploaded via _media_url() (the home
+page's /request_upload) and replaced by its public link.
 
 Outputs: every http(s) URL in the job output whose key mentions "url" (bar
 cover/thumbnail images) is downloaded to the output folder as

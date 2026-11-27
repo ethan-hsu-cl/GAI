@@ -23,7 +23,7 @@ comments:
   payload: |
     Request body = default_payload, overridden by each task's payload.
     A task's prompt fills payload.prompt. Media fields take an http(s) URL,
-    or a local path once the testbed supports uploads.
+    or a local path (uploaded automatically).
     Fields:
       model (string, required; one of viduq1 | viduq2 | viduq3-pro | viduq3-turbo)
       prompt (string, required): Up to 2000 characters for q1/q2 models, 20000 for q3.

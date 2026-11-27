@@ -463,15 +463,12 @@ class BaseAPIHandler:
         return general_api.call_api(self.client, route, payload, project_id)
 
     def _media_url(self, file_path):
-        """http(s) URL the testbed can hand to the vendor for a local file.
+        """Public http(s) URL for a local file, for a general-API job input.
 
-        The general API only takes URLs (a data: URI or raw base64 is rejected
-        with "failed on the 'http_url' tag"), and the home page exposes no
-        upload route yet.
+        Uploads through the home page's /request_upload (presigned S3 PUT);
+        the link is valid for an hour and reused within that window.
         """
-        raise NotImplementedError(
-            "The testbed's general API has no file upload yet, so local "
-            f"source files can't be sent: {Path(file_path).name}")
+        return general_api.upload_file(self.client, file_path)
 
     def _make_api_call(self, file_path, task_config, attempt):
         """Override this in subclass to make API-specific call."""

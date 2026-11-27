@@ -25,7 +25,7 @@ comments:
   payload: |
     Request body = default_payload, overridden by each task's payload.
     A task's prompt fills payload.prompt. Media fields take an http(s) URL,
-    or a local path once the testbed supports uploads.
+    or a local path (uploaded automatically).
     Fields:
       model_name (string; one of kling-image-o1 | kling-v3-omni | kling-image-4.0; default kling-image-o1)
       prompt (string, required): Omni models: at most 2,500 characters. kling-image-4.0: not checked here; Kling documents 50,000 English or 21,000 other characters.

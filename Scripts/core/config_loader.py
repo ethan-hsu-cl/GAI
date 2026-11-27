@@ -266,7 +266,12 @@ def install_testbed_ca() -> Optional[Path]:
     try:
         parts = [Path(base).read_text()] if base else []
         parts += [c.read_text() for c in certs]
-        bundle.write_text('\n'.join(p.strip() + '\n' for p in parts))
+        # Write to a per-process temp file and rename it into place: runs
+        # started together share this path, and a reader must never see a
+        # half-written bundle (X509: NO_CERTIFICATE_OR_CRL_FOUND).
+        tmp = bundle.with_name(f"{bundle.name}.{os.getpid()}.tmp")
+        tmp.write_text('\n'.join(p.strip() + '\n' for p in parts))
+        os.replace(tmp, bundle)
     except OSError as e:
         logger.warning(f"Could not build testbed CA bundle: {e}")
         return None

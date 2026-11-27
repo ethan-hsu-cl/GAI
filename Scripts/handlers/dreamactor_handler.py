@@ -250,6 +250,7 @@ class DreamactorHandler(BaseAPIHandler):
         if video_dict is None:
             self.logger.warning(
                 f"   ⚠️ API returned None video — generation failed, will retry"
+                + (f" ({status_code})" if status_code else "")
             )
             _save_fail_meta(f"API returned None video ({status_code})"
                             if status_code else "API returned None video")

@@ -22,7 +22,7 @@ comments:
   payload: |
     Request body = default_payload, overridden by each task's payload.
     A task's prompt fills payload.prompt. Media fields take an http(s) URL,
-    or a local path once the testbed supports uploads.
+    or a local path (uploaded automatically).
     Fields:
       model (string; one of qwen-image-3.0-pro | qwen-image-3.0; default qwen-image-3.0-pro)
       prompt (string, required)

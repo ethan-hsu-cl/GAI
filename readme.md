@@ -140,7 +140,7 @@ The full route reference is the testbed's API doc: `{testbed}/api-docs#section/G
 
 **Project.** Jobs are billed to the project named by a config's `project:` key, default **其他** (`DEFAULT_PROJECT` in `Scripts/core/general_api.py`). The id is looked up once per run.
 
-**Media inputs must be http(s) URLs.** The general API has no file upload yet (a `data:` URI or base64 is rejected), so APIs that send local Source images or videos can't run on it. `BaseAPIHandler._media_url()` is the single place uploads will go; until then it raises a clear error.
+**Local media is uploaded for you.** v3 routes take http(s) URLs only, so `BaseAPIHandler._media_url()` uploads each local Source file through the home page's `/request_upload` (a presigned S3 PUT) and sends the public link. Links are valid for an hour and reused for 50 minutes. Job creation that hits the file server's rate limit waits a minute and retries (up to 3 times).
 
 ### Switching an existing API
 
@@ -151,9 +151,10 @@ Each existing API in `api_definitions.json` has:
 
 Flip one with a one-line change; nothing else differs, and the configs are unchanged.
 
-- **On (prompt-only, live-tested):** `pixverse_ttv`, `kling_ttv`, `gemini_omni_ttv`, `wan_v3_ttv`.
-- **Off, waiting for uploads:** `kling_effects`, `kling`, `kling_endframe`, `openai_image`, `seedream_image`, `nano_banana`, `vidu_effects`, `vidu_i2v`, `vidu_reference`, `genvideo`, `pixverse_i2v`, `pixverse_effect`, `veo_itv`, `dreamactor`, `motion_swap`, `kling_motion`, `seedance_i2v`, `i2i2v`, `happyhorse_vedit`, `wan_v3_i2v`, `wan_v3_v2v`, `wan_v3_endframe`, `wan_v3_reference`, `kling_omni`, `yce_reference`.
-- **Off, blocked on the testbed/vendor:** `veo` (the testbed adds a Google label `platform: "External POC"` that Google rejects), `seedance_ttv` (BytePlus account has not activated the Seedance models).
+- **On (live-tested through the real pipeline):** every existing API except those below. Prompt-only ones were tested as is; media ones with an uploaded source (Wan 3.0 and HappyHorse with a pet image, YCE with a product image; see the face note below).
+- **Off, blocked on the testbed/vendor:** `veo` and `veo_itv` (the testbed adds a Google label `platform: "External POC"` that Google rejects), `seedance_ttv` and `seedance_i2v` (BytePlus account has not activated the Seedance models), `dreamactor` (the testbed has no BytePlus keys for `/motion-transfer/byteplus`).
+- **Real human faces:** on the v3 routes Wan 3.0 (`/omni-video/alibaba`) rejects them as "likeness of a public figure", HappyHorse as "real human faces" (both `FaceDetectionSuspect`), and YCE as "copyright restrictions". Those failures are recorded as moderation in the metadata.
+- Model notes: Kling has discontinued `kling-v2-1` (code 1203; `batch_kling_endframe_config.yaml` still uses v2.1), and the OpenAI image route answers "model 'gpt-image-1' does not exist" although its spec lists it (`batch_genvideo_config.yaml` defaults to it).
 - `wan` (Wan 2.2 Animate) runs on its own server and has no v3 route.
 
 ### General-API platforms
@@ -173,7 +174,7 @@ tasks:
   payload: {}             # per-task overrides of default_payload
 ```
 
-Each config's `comments:` lists every field of its route (type, allowed values, defaults). Media fields take an http(s) URL now, or a local path once uploads exist. Outputs are downloaded to `output_folder/Generated_Video` (video) or `Generated_Output` (images, audio, and `<name>-<n>_output.json` for text/JSON results); the full job output is also kept in each metadata file. Video platforms get the standard text-to-video report; the others produce files only.
+Each config's `comments:` lists every field of its route (type, allowed values, defaults). Media fields take an http(s) URL or a local path (uploaded automatically), including nested ones such as `image_list[].image_url`. Outputs are downloaded to `output_folder/Generated_Video` (video) or `Generated_Output` (images, audio, and `<name>-<n>_output.json` for text/JSON results); the full job output is also kept in each metadata file. Video platforms get the standard text-to-video report; the others produce files only.
 
 | Platform | Name | Route | Output | Media fields |
 |---|---|---|---|---|

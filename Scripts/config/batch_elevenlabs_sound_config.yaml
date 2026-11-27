@@ -20,7 +20,7 @@ comments:
   payload: |
     Request body = default_payload, overridden by each task's payload.
     A task's prompt fills payload.prompt. Media fields take an http(s) URL,
-    or a local path once the testbed supports uploads.
+    or a local path (uploaded automatically).
     Fields:
       text (string, required): Description of the sound effect.
       model_id (string; one of eleven_text_to_sound_v2 | eleven_text_to_sound_v3; default eleven_text_to_sound_v2)

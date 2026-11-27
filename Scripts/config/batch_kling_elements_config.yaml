@@ -20,7 +20,7 @@ comments:
   payload: |
     Request body = default_payload, overridden by each task's payload.
     A task's prompt fills payload.prompt. Media fields take an http(s) URL,
-    or a local path once the testbed supports uploads.
+    or a local path (uploaded automatically).
     Fields:
       type (string; one of custom | preset; default custom)
       page_num (integer; default 1; range 1..1000)
