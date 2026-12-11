@@ -831,6 +831,34 @@ def save_browser_preference(browser: str) -> None:
     os.environ['TESTBED_BROWSER'] = browser
 
 
+def _patch_chromium_domain_hash(browser_cookie3) -> None:
+    """
+    Teach browser-cookie3 about Chrome 130+'s cookie format.
+
+    Since Chrome 130 (macOS/Linux) the decrypted value starts with a 32-byte
+    SHA-256 of the cookie's host, so browser-cookie3 0.19's utf-8 decode
+    fails and every cookie read fails with it, leaving a stale .env cookie.
+    On that failure, decrypt again and drop the hash. Applied once.
+    """
+    base = getattr(browser_cookie3, 'ChromiumBased', None)
+    if base is None or getattr(base, '_gai_domain_hash_patch', False):
+        return
+    original = base._decrypt
+
+    def _decrypt(self, value, encrypted_value):
+        try:
+            return original(self, value, encrypted_value)
+        except UnicodeDecodeError:
+            key = getattr(self, 'v11_key', None) if encrypted_value[:3] == b'v11' else self.v10_key
+            cipher = browser_cookie3.AES.new(key, browser_cookie3.AES.MODE_CBC, self.iv)
+            plain = browser_cookie3.unpad(cipher.decrypt(encrypted_value[3:]),
+                                          browser_cookie3.AES.block_size)
+            return plain[32:].decode('utf-8')
+
+    base._decrypt = _decrypt
+    base._gai_domain_hash_patch = True
+
+
 def fetch_cookie_from_browser(
     domain: Optional[str] = None,
     browser: str = 'chrome',
@@ -858,6 +886,7 @@ def fetch_cookie_from_browser(
         logger.debug("browser-cookie3 not installed; skipping browser cookie fetch")
         return ''
 
+    _patch_chromium_domain_hash(browser_cookie3)
     try:
         loader = getattr(browser_cookie3, browser, None)
         if loader is None:

@@ -4,10 +4,14 @@ The testbed's general Gradio API (the home page, ``{testbed}/home/``).
 One Gradio app fronts every v3 job route:
 
 - ``/list_projects`` -> ``[{"id": "prj_…", "name": "Youtube"}, …]``
-- ``/call_api(endpoint, payload, project_id)`` runs one job, e.g. endpoint
-  ``/image-to-video/kling`` with that route's JSON body, waits for it (up to
-  2 hours) and returns the job's output as a JSON string. A failed job or an
-  invalid request raises.
+- ``/create_job(endpoint, payload, project_id)`` (v2) submits one job, e.g.
+  endpoint ``/image-to-video/kling`` with that route's JSON body, and returns
+  its ``job_id`` at once.
+- ``/get_result(job_id)`` (v2) returns the job's state as a JSON string:
+  ``status`` queued/running/succeeded/failed and, once finished, ``result``
+  (the route's job output). We poll it every POLL_SECONDS.
+- ``/call_api`` (v1, one blocking call) is no longer used: a proxy can cut
+  its connection on long video jobs.
 
 Every call must name a project (for billing); calls without one are
 rejected. We bill to the project named by the config's ``project`` key, by
@@ -28,6 +32,12 @@ DEFAULT_PROJECT = '其他'
 
 RATE_LIMIT_RETRIES = 3
 RATE_LIMIT_WAIT_SECONDS = 60
+
+# v2 polling: the doc asks for a /get_result every 5-10 s; a video job may
+# run up to an hour on the testbed, so stop waiting well after that.
+POLL_SECONDS = 8
+POLL_ERROR_LIMIT = 10
+JOB_TIMEOUT_SECONDS = 2 * 60 * 60
 
 _project_ids = {}
 
@@ -65,36 +75,83 @@ def get_project_id(client, name=DEFAULT_PROJECT):
         return _project_ids[name]
 
 
-def call_api(client, route, payload, project_id):
-    """
-    Run one job through ``/call_api`` and return its output's ``data`` dict.
-
-    Raises GeneralAPIError when the job finished with status "error"
-    (moderation, vendor failure, …); transport and validation failures
-    propagate as gradio_client raises them.
-    """
+def _create_job(client, route, payload, project_id):
+    """Submit one job through ``/create_job`` and return its ``job_id``."""
     for attempt in range(RATE_LIMIT_RETRIES + 1):
         try:
-            raw = client.predict(route, payload, project_id, api_name='/call_api')
+            job_id = client.predict(route, payload, project_id, api_name='/create_job')
             break
         except AppError as e:
-            # The testbed raises (rather than returns) a failed job or a rejected
-            # request, e.g. "kling task failed: …" or "Create job: HTTP 400 …".
+            # A rejected request raises, e.g. "Create job: HTTP 400 …".
             message = getattr(e, 'message', None) or str(e)
             if 'rate limited' in message.lower() and attempt < RATE_LIMIT_RETRIES:
                 # "Create job: rate limited by file-server, please retry in a
                 # minute": nothing ran yet, so wait and send it again.
                 time.sleep(RATE_LIMIT_WAIT_SECONDS)
                 continue
-            lower = message.lower()
-            code = 'moderation' if any(s in lower for s in (
-                'risk control', 'moderation', 'facedetectionsuspect')) else None
-            raise GeneralAPIError(message, code) from e
-    out = json.loads(raw) if isinstance(raw, str) else raw
-    # Tolerate the whole job record ({"status": "succeeded", "result": {...}})
-    # as well as the bare job output the doc describes.
-    if isinstance(out, dict) and isinstance(out.get('result'), dict):
-        out = out['result']
+            raise GeneralAPIError(message, _error_code(message)) from e
+    if isinstance(job_id, (list, tuple)):
+        job_id = job_id[0]
+    if isinstance(job_id, str) and job_id.startswith('{'):
+        job_id = json.loads(job_id).get('job_id')
+    if not job_id:
+        raise GeneralAPIError(f'/create_job returned no job id for {route}')
+    return job_id
+
+
+def _error_code(message):
+    lower = (message or '').lower()
+    return 'moderation' if any(s in lower for s in (
+        'risk control', 'moderation', 'facedetectionsuspect')) else None
+
+
+def _wait_for_job(client, job_id):
+    """Poll ``/get_result`` until the job succeeds or fails; return its record."""
+    deadline = time.time() + JOB_TIMEOUT_SECONDS
+    poll_errors = 0
+    while True:
+        try:
+            raw = client.predict(job_id, api_name='/get_result')
+            poll_errors = 0
+        except Exception as e:
+            # A dropped poll does not stop the job: try again, unless the
+            # testbed keeps failing (e.g. the sign-in cookie expired).
+            poll_errors += 1
+            if poll_errors > POLL_ERROR_LIMIT:
+                raise GeneralAPIError(
+                    f'Lost job {job_id}: /get_result failed {poll_errors} times: {e}') from e
+            time.sleep(POLL_SECONDS)
+            continue
+        job = json.loads(raw) if isinstance(raw, str) else raw
+        if isinstance(job, dict) and job.get('status') in ('succeeded', 'failed'):
+            return job
+        if time.time() > deadline:
+            raise GeneralAPIError(f'Job {job_id} still {job.get("status") if isinstance(job, dict) else job} '
+                                  f'after {JOB_TIMEOUT_SECONDS // 60} min', 'timeout')
+        time.sleep(POLL_SECONDS)
+
+
+def call_api(client, route, payload, project_id):
+    """
+    Run one job (v2: ``/create_job`` then ``/get_result`` every few seconds)
+    and return its output's ``data`` dict.
+
+    v2 replaces the single blocking ``/call_api`` (v1), whose open connection
+    a proxy could cut on long video jobs while the job kept running.
+
+    Raises GeneralAPIError when the job is rejected or finished "failed"
+    (moderation, vendor failure, …); transport failures on submit propagate
+    as gradio_client raises them.
+    """
+    job_id = _create_job(client, route, payload, project_id)
+    job = _wait_for_job(client, job_id)
+    out = job.get('result')
+    if job['status'] == 'failed':
+        out = out if isinstance(out, dict) else {}
+        data = out.get('data') if isinstance(out.get('data'), dict) else {}
+        message = out.get('message') or out.get('errorMsg') or job.get('error') or 'job failed'
+        raise GeneralAPIError(message, data.get('error_code') or _error_code(message),
+                              data.get('vendor_task_id'))
     out = out if isinstance(out, dict) else {'data': out}
     if 'status' not in out:
         # A few routes return the vendor's own shape with no status/data
@@ -107,8 +164,9 @@ def call_api(client, route, payload, project_id):
     data = out.get('data')
     if out['status'] != 'success':
         data = data if isinstance(data, dict) else {}
-        raise GeneralAPIError(out.get('message') or 'job failed',
-                              data.get('error_code'), data.get('vendor_task_id'))
+        message = out.get('message') or 'job failed'
+        raise GeneralAPIError(message, data.get('error_code') or _error_code(message),
+                              data.get('vendor_task_id'))
     return data if data is not None else {}
 
 

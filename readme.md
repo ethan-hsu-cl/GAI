@@ -134,7 +134,10 @@ If you copy the value from **Application → Cookies** instead, include the cook
 The testbed is retiring its per-feature Gradio pages (`{testbed}/kling/`, `{testbed}/video_effect/`, …). Every job now goes through one Gradio app on the testbed home page, `{testbed}/home/`:
 
 - `/list_projects`: the projects a job can be billed to.
-- `/call_api(endpoint, payload, project_id)`: runs one v3 job route (e.g. `/image-to-video/kling`) with that route's JSON request body and waits for the result. **`project_id` is required**; calls without one are rejected.
+- `/create_job(endpoint, payload, project_id)` (v2): submits one v3 job route (e.g. `/image-to-video/kling`) with that route's JSON request body and returns a `job_id` at once. **`project_id` is required**; calls without one are rejected.
+- `/get_result(job_id)` (v2): the job's state; the suite polls it every 8 s until the job has `succeeded` or `failed`.
+
+The suite uses v2. The v1 `/call_api` held one connection open for the whole job, which a proxy could cut on long video jobs.
 
 The full route reference is the testbed's API doc: `{testbed}/api-docs#section/Gradio-API-on-the-testbed`.
 
