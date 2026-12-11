@@ -29,3 +29,5 @@
 # Dist files
 **/dist/
 **/build/
+# Python virtual environment
+**/.venv/

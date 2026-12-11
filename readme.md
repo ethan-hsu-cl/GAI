@@ -30,6 +30,14 @@ A Python automation framework for batch processing images/videos through 30 AI A
 
 ## 🚀 Quick Start
 
+The suite needs Python 3.10+ (the testbed's Gradio 5 home page needs `gradio_client` 1.11+, which macOS's own Python 3.9 can't install). It runs from a virtual environment in the repo root, `.venv`, built with Homebrew's Python 3.14:
+
+```bash
+/opt/homebrew/bin/python3.14 -m venv .venv
+.venv/bin/pip install -r requirements.txt -r Scripts/requirements.txt
+source .venv/bin/activate   # then `python` below is the venv's
+```
+
 ```bash
 cd Scripts
 

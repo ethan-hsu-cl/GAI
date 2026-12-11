@@ -837,7 +837,8 @@ def _patch_chromium_domain_hash(browser_cookie3) -> None:
 
     Since Chrome 130 (macOS/Linux) the decrypted value starts with a 32-byte
     SHA-256 of the cookie's host, so browser-cookie3 0.19's utf-8 decode
-    fails and every cookie read fails with it, leaving a stale .env cookie.
+    fails and every cookie read fails with it, leaving a stale .env cookie
+    (0.20+ handles it; the retry then never runs).
     On that failure, decrypt again and drop the hash. Applied once.
     """
     base = getattr(browser_cookie3, 'ChromiumBased', None)
@@ -845,9 +846,11 @@ def _patch_chromium_domain_hash(browser_cookie3) -> None:
         return
     original = base._decrypt
 
-    def _decrypt(self, value, encrypted_value):
+    def _decrypt(self, value, encrypted_value, *rest, **kwargs):
+        # browser-cookie3 0.20+ strips the hash itself and passes more
+        # arguments; pass them through untouched.
         try:
-            return original(self, value, encrypted_value)
+            return original(self, value, encrypted_value, *rest, **kwargs)
         except UnicodeDecodeError:
             key = getattr(self, 'v11_key', None) if encrypted_value[:3] == b'v11' else self.v10_key
             cipher = browser_cookie3.AES.new(key, browser_cookie3.AES.MODE_CBC, self.iv)
